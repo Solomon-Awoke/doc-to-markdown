@@ -2,3 +2,4 @@ markitdown[all]>=0.1.10
 docling>=2.0
 tkinterdnd2>=0.4
 pyarrow>=17  # older pyarrow crashes onnxruntime (used by Docling) on Windows
+pypdfium2>=4  # renders PDF pages for Amharic mode (also installed by Docling)

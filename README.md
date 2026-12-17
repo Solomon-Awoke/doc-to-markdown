@@ -6,17 +6,19 @@ No account, no uploads, no size limit, and it works offline once set up.
 
 ![Doc to Markdown window](docs/screenshot.png)
 
-It is a simple window around two free open-source converters:
+It is a simple window around free open-source converters:
 
 - **Fast mode:** [MarkItDown](https://github.com/microsoft/markitdown) from Microsoft. Quick and light; great for Word, PowerPoint, Excel and PDFs that have real text.
 - **Accurate mode:** [Docling](https://github.com/docling-project/docling) from IBM. Slower, but much better on scanned PDFs, complex tables and multi-column pages. It reads the text in images (OCR).
+- **Amharic mode:** [Tesseract](https://github.com/tesseract-ocr/tesseract) OCR with Amharic language data. Reads scanned PDFs and photos written in Ethiopic script (Amharic, with English mixed in), which the other two modes can't.
 
 ## Features
 
 - Drag and drop files or folders (folders are searched recursively), or click to browse
-- PDF mode switch: Fast (MarkItDown) or Accurate (Docling)
+- Mode switch: Fast (MarkItDown), Accurate (Docling) or Amharic (Tesseract)
 - Optional: save a document's pictures and link them from the Markdown (Docling)
-- Images (PNG, JPG, TIFF, BMP, WebP) always go through Docling, so their text is read
+- Images (PNG, JPG, TIFF, BMP, WebP) go through Docling (or Tesseract in Amharic mode), so their text is read
+- Amharic mode shows real page progress ("Page 3 of 40"), keeps paragraphs, turns large lines into `##` headings and fixes the sentence end `፡፡` to `።`
 - One file at a time, with a live timer, **Open** button when done and a short reason when it fails
 - **Cancel** stops a running conversion and leaves no half-written file
 - Never overwrites: if `report.md` exists, the new file is `report (2).md`
@@ -36,6 +38,20 @@ pip install -r requirements.txt
 ```
 
 Docling downloads its models (about 1 to 2 GB) the first time you use Accurate mode.
+
+### Amharic mode (optional)
+
+Install Tesseract and download the Amharic language data (about 8 MB) from the official `tessdata_best` repository:
+
+```powershell
+winget install --id UB-Mannheim.TesseractOCR -e
+$td = "$env:LOCALAPPDATA\DocToMarkdown\tessdata"
+New-Item -ItemType Directory -Force $td | Out-Null
+Copy-Item -Recurse "C:\Program Files\Tesseract-OCR\tessdata\*" $td
+Invoke-WebRequest https://github.com/tesseract-ocr/tessdata_best/raw/main/amh.traineddata -OutFile "$td\amh.traineddata"
+```
+
+The app looks for `amh.traineddata` in `TESSDATA_PREFIX`, then `%LOCALAPPDATA%\DocToMarkdown\tessdata`, then Tesseract's own `tessdata` folder. The `configs` folder must sit next to it, which the copy above takes care of.
 
 ## Run
 
@@ -62,8 +78,9 @@ pip install -U pyarrow
 ```powershell
 python convert_one.py fast "report.docx" "report.md" 0
 python convert_one.py accurate "scan.pdf" "scan.md" 1   # last arg: save images
+python convert_one.py amharic "amharic_scan.pdf" "amharic_scan.md" 0
 ```
 
 ## License
 
-MIT. See [LICENSE](LICENSE). MarkItDown and Docling are MIT-licensed by their own authors.
+MIT. See [LICENSE](LICENSE). MarkItDown and Docling are MIT-licensed and Tesseract is Apache-2.0-licensed, by their own authors.

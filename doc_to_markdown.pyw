@@ -62,6 +62,7 @@ class Job:
         self.started = 0.0
         self.engine = "fast"
         self.images = False
+        self.progress = ""
         self.proc: subprocess.Popen | None = None
         self.cancel_requested = False
         self.row: dict = {}
@@ -127,11 +128,12 @@ class App:
         # Options row
         opts = tk.Frame(card, bg=CARD)
         opts.pack(fill="x", pady=(14, 12))
-        tk.Label(opts, text="PDF mode", bg=CARD, fg=MUTED, font=(FONT, 10)).pack(side="left")
+        tk.Label(opts, text="Mode", bg=CARD, fg=MUTED, font=(FONT, 10)).pack(side="left")
         seg = tk.Frame(opts, bg=BORDER, padx=1, pady=1)
         seg.pack(side="left", padx=(10, 18))
         self.mode = tk.StringVar(value="fast")
-        for i, (label, value) in enumerate((("Fast", "fast"), ("Accurate (Docling)", "accurate"))):
+        for i, (label, value) in enumerate((("Fast", "fast"), ("Accurate (Docling)", "accurate"),
+                                            ("Amharic (Tesseract)", "amharic"))):
             tk.Radiobutton(seg, text=label, value=value, variable=self.mode, indicatoron=False,
                            font=(FONT, 10), bg=CARD, fg=MUTED, selectcolor="#e6e6e2",
                            activebackground="#f0f0ed", relief="flat", bd=0, padx=12, pady=4,
@@ -248,8 +250,14 @@ class App:
         r["bar"].stop()
         r["bar"].pack_forget()
         if state == "converting":
-            label = "Accurate" if (job.engine == "accurate" and job.path.suffix.lower() == ".pdf") \
-                or job.path.suffix.lower() in IMAGE_EXTS else "Fast"
+            ext = job.path.suffix.lower()
+            scan_like = ext == ".pdf" or ext in IMAGE_EXTS
+            if job.engine == "amharic" and scan_like:
+                label = "Amharic (Tesseract)"
+            elif (job.engine == "accurate" and ext == ".pdf") or ext in IMAGE_EXTS:
+                label = "Accurate (Docling)"
+            else:
+                label = "Fast"
             r["detail"].configure(text=label)
             r["detail"].pack(fill="x")
             r["bar"].pack(fill="x", pady=(4, 0))
@@ -324,12 +332,23 @@ class App:
                 job.proc = subprocess.Popen(
                     [str(PYTHON), str(WORKER), job.engine, str(job.path), str(out),
                      "1" if job.images else "0"],
-                    stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+                    stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                     creationflags=NO_WINDOW, cwd=str(APP_DIR),
                 )
-                _, err = job.proc.communicate()
+                err_lines: list[str] = []
+                drain = threading.Thread(  # stderr can be chatty (Docling); read it alongside
+                    target=lambda p=job.proc: err_lines.extend(
+                        b.decode("utf-8", "replace").rstrip() for b in p.stderr),
+                    daemon=True)
+                drain.start()
+                for raw in job.proc.stdout:  # "PROGRESS i n" lines from page-by-page modes
+                    parts = raw.decode("utf-8", "replace").split()
+                    if len(parts) == 3 and parts[0] == "PROGRESS":
+                        job.progress = f"Page {parts[1]} of {parts[2]}"
+                job.proc.wait()
+                drain.join(timeout=5)
                 code = job.proc.returncode
-                err_text = err.decode("utf-8", "replace").strip().splitlines()
+                err_text = [line for line in err_lines if line.strip()]
                 note = err_text[-1] if err_text else ""
             except Exception as e:
                 code, note = 1, str(e)
@@ -367,7 +386,8 @@ class App:
     def _tick(self):
         for j in self.jobs:
             if j.state == "converting" and j.row:
-                j.row["status"].configure(text=f"Converting… {fmt_elapsed(time.time() - j.started)}")
+                where = f"{j.progress} · " if j.progress else "Converting… "
+                j.row["status"].configure(text=f"{where}{fmt_elapsed(time.time() - j.started)}")
         self.root.after(1000, self._tick)
 
 
