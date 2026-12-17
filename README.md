@@ -4,7 +4,16 @@ A small desktop app for Windows that turns documents into Markdown, on your own 
 Drop in files or a whole folder and get a `.md` file next to each original.
 No account, no uploads, no size limit, and it works offline once set up.
 
+**Download:** [latest release](https://github.com/Solomon-Awoke/doc-to-markdown/releases/latest)
+**Built by:** [Solomon Awoke](https://soulluos.netlify.app)
+
 ![Doc to Markdown window](docs/screenshot.png)
+
+## Why I built it
+
+Most document converters assume every file is a clean English PDF. Here in Ethiopia that is rarely true. A lot of what we need to convert is scanned, or in Amharic, or both, and generic tools fall apart: broken characters, messy layouts, or nothing at all.
+
+So this app looks at each file for a second before converting it. It checks whether a PDF has real text or is just a scan, and whether it is in Amharic, then suggests the right mode. The big AI models only download if you actually pick a mode that needs them, which matters when internet is slow or expensive.
 
 It is a simple window around free open-source converters:
 
@@ -90,6 +99,16 @@ python convert_one.py fast "report.docx" "report.md" 0
 python convert_one.py accurate "scan.pdf" "scan.md" 1   # last arg: save images
 python convert_one.py amharic "amharic_scan.pdf" "amharic_scan.md" 0
 ```
+
+## The tricky parts
+
+- **Spotting Amharic.** Tesseract's own script detection mistakes Ethiopic for Arabic. So the app reads one page and counts Ethiopic characters (Unicode U+1200 to U+137F) against Latin ones instead.
+- **Rebuilding the page.** OCR gives back a flat pile of words. Amharic mode rebuilds them into lines, paragraphs and `##` headings, and fixes punctuation like `፡፡` back into `።`.
+- **Staying responsive.** Each file converts in its own process, so Cancel works right away and a crashing converter can't take the window down with it.
+
+## Author
+
+Solomon Awoke. See more of my work at [soulluos.netlify.app](https://soulluos.netlify.app) or on [GitHub](https://github.com/Solomon-Awoke).
 
 ## License
 
