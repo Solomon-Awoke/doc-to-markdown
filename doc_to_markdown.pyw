@@ -21,6 +21,9 @@ import webview
 from webview.dom import DOMEventHandler
 
 APP_DIR = Path(__file__).resolve().parent
+sys.path.insert(0, str(APP_DIR))
+import convert_one  # noqa: E402  (shares the Tesseract lookup with the worker)
+
 WORKER = APP_DIR / "convert_one.py"
 UI = APP_DIR / "ui" / "index.html"
 PYTHON = Path(sys.executable).with_name("python.exe")  # console python, run hidden
@@ -72,18 +75,82 @@ def load_settings() -> dict:
             "images": bool(s.get("images", False)), "speed": speed}
 
 
-def count_pages(path: Path) -> int:
-    if path.suffix.lower() != ".pdf":
-        return 1
-    try:
-        import pypdfium2 as pdfium
+def estimate_for(mode: str, ext: str, pages: int, speed: dict) -> float:
+    """Seconds a file is expected to take in a mode."""
+    engine = engine_label(mode, ext)
+    if engine == "Amharic":
+        return 1.0 + pages * speed["amharic"]
+    if engine == "Accurate":
+        return DOCLING_STARTUP + (pages * speed["accurate"] if ext == ".pdf" else 6.0)
+    return 2.0 + (0.05 * pages if ext == ".pdf" else 0.0)
 
-        pdf = pdfium.PdfDocument(str(path))
-        n = len(pdf)
-        pdf.close()
-        return max(1, n)
+
+def analyse(path: Path) -> dict:
+    """Quick look before converting: page count, real text or scan, and the script.
+
+    Text PDFs are recognised from their text layer (first 5 pages). For scans and
+    images, Tesseract's script detection (OSD) looks at one page, about a second.
+    """
+    ext = path.suffix.lower()
+    info = {"pages": 1, "text": False, "script": ""}
+    if ext not in IMAGE_EXTS and ext != ".pdf":
+        return info
+    page_image = None
+    try:
+        if ext == ".pdf":
+            import pypdfium2 as pdfium
+
+            pdf = pdfium.PdfDocument(str(path))
+            info["pages"] = max(1, len(pdf))
+            sample = range(min(5, len(pdf)))
+            chars = 0
+            for i in sample:
+                tp = pdf[i].get_textpage()
+                chars += len("".join(tp.get_text_range().split()))
+                tp.close()
+            info["text"] = chars / max(1, len(sample)) >= 200
+            if not info["text"] and len(pdf):
+                middle = pdf[min(len(pdf) - 1, len(pdf) // 2 if len(pdf) > 2 else 0)]
+                page_image = OUT_TMP / f"osd_{os.getpid()}_{threading.get_ident()}.png"
+                middle.render(scale=150 / 72).to_pil().convert("L").save(page_image)
+            pdf.close()
+        else:
+            page_image = path
+        if page_image:
+            info["script"] = detect_script(page_image)
     except Exception:
-        return 1
+        pass
+    finally:
+        if page_image and page_image != path:
+            try:
+                page_image.unlink(missing_ok=True)
+            except OSError:
+                pass
+    return info
+
+
+def detect_script(image: Path) -> str:
+    """'Ethiopic' or 'Latin' from reading one page with Amharic+English; '' if no text.
+
+    (Tesseract's own script detection mistakes Ethiopic for Arabic, so it isn't used.)
+    """
+    try:
+        tessdata = convert_one.find_tessdata()
+        cmd = [convert_one.find_tesseract(), str(image), "stdout", "-l", "amh+eng", "--psm", "3"]
+        if tessdata:
+            cmd += ["--tessdata-dir", tessdata]
+        out = subprocess.run(cmd, capture_output=True, timeout=60, creationflags=NO_WINDOW).stdout
+        text = out.decode("utf-8", "replace")
+    except Exception:
+        return ""
+    ethiopic = sum(1 for c in text if "\u1200" <= c <= "\u137f")
+    latin = sum(1 for c in text if c.isascii() and c.isalpha())
+    if ethiopic + latin < 40:
+        return ""
+    return "Ethiopic" if ethiopic >= 0.3 * (ethiopic + latin) else "Latin"
+
+
+OUT_TMP = Path(os.environ.get("TEMP", "."))
 
 
 class Job:
@@ -95,7 +162,13 @@ class Job:
         self.path = path
         self.mode = mode
         self.images = images and mode == "accurate"
-        self.state = "waiting"  # waiting, converting, done, failed, cancelled
+        self.state = "ready"  # ready, waiting, converting, done, failed, cancelled
+        self.size = path.stat().st_size if path.exists() else 0
+        self.analysed = False
+        self.has_text = False
+        self.script = ""
+        self.tip_dismissed = False
+        self.batch = 0
         self.note = ""
         self.output: Path | None = None
         self.started = 0.0
@@ -117,19 +190,20 @@ class Job:
             "started": self.started * 1000, "finished": self.finished * 1000,
             "page": self.page, "pages": self.pages,
             "total_pages": self.total_pages, "estimate": self.estimate,
+            "mode": self.mode, "size": self.size, "analysed": self.analysed,
+            "text": self.has_text, "script": self.script, "tip_dismissed": self.tip_dismissed,
+            "batch": self.batch, "estimates": self.estimates,
         }
+
+    def set_mode(self, mode: str, images: bool, speed: dict) -> None:
+        self.mode = mode
+        self.images = images and mode == "accurate"
+        self.set_estimate(speed)
 
     def set_estimate(self, speed: dict) -> None:
         ext = self.path.suffix.lower()
-        engine = engine_label(self.mode, ext)
-        self.total_pages = count_pages(self.path)
-        if engine == "Amharic":
-            self.estimate = 1.0 + self.total_pages * speed["amharic"]
-        elif engine == "Accurate":
-            per_page = speed["accurate"] if ext == ".pdf" else 6.0
-            self.estimate = DOCLING_STARTUP + self.total_pages * per_page
-        else:
-            self.estimate = 2.0 + 0.02 * self.total_pages
+        self.estimates = {m: round(estimate_for(m, ext, self.total_pages, speed), 1) for m in MODES}
+        self.estimate = self.estimates[self.mode]
 
 
 class Api:
@@ -141,10 +215,12 @@ class Api:
         self._pending: "queue.Queue[Job]" = queue.Queue()
         self._settings = load_settings()
         self._last_output_dir: Path | None = None
-        self._batch_start = 1  # first job id of the current run, for the progress panel
+        self._batch = 0  # number of the current run, for the progress panel
+        self._analyse_q: "queue.Queue[Job]" = queue.Queue()
         self._settings_seq = 0
         self._lock = threading.Lock()
         threading.Thread(target=self._worker_loop, daemon=True).start()
+        threading.Thread(target=self._analyse_loop, daemon=True).start()
 
     # ----- page -> python -----
     def get_state(self):
@@ -157,8 +233,15 @@ class Api:
             if mode not in MODES or seq < self._settings_seq:
                 return
             self._settings_seq = seq
+            changed = (mode, bool(images)) != (self._settings["mode"], self._settings["images"])
             self._settings.update(mode=mode, images=bool(images))
             self._save_settings()
+            if changed:  # files that haven't started follow the mode cards
+                for j in self._jobs:
+                    if j.state == "ready":
+                        j.set_mode(mode, bool(images), self._settings["speed"])
+        if changed:
+            self._push()
 
     def _save_settings(self):
         try:
@@ -186,18 +269,55 @@ class Api:
                                 if f.is_file() and f.suffix.lower() in SUPPORTED)
             elif p.is_file():
                 files.append(p)
+        known = {j.path for j in self._jobs if j.state == "ready"}
         with self._lock:
-            if files and not any(j.state in ("waiting", "converting") for j in self._jobs):
-                self._batch_start = Job._next  # nothing running: these files start a new run
             for f in files:
+                if f in known:
+                    continue
                 job = Job(f, self._settings["mode"], self._settings["images"])
                 job.set_estimate(self._settings["speed"])
                 self._jobs.append(job)
                 if f.suffix.lower() not in SUPPORTED:
                     job.state, job.note = "failed", "This file type isn't supported"
                 else:
-                    self._pending.put(job)
+                    self._analyse_q.put(job)  # wait for Convert; meanwhile look inside
         self._push()
+
+    def convert(self):
+        """Start every file that is ready."""
+        with self._lock:
+            ready = [j for j in self._jobs if j.state == "ready"]
+            if not ready:
+                return
+            if not any(j.state in ("waiting", "converting") for j in self._jobs):
+                self._batch += 1  # nothing running: these files start a new run
+            for j in ready:
+                j.state, j.batch = "waiting", self._batch
+                self._pending.put(j)
+        self._push()
+
+    def remove(self, job_id):
+        with self._lock:
+            self._jobs = [j for j in self._jobs if not (j.id == job_id and j.state == "ready")]
+        self._push()
+
+    def clear_ready(self):
+        with self._lock:
+            self._jobs = [j for j in self._jobs if j.state != "ready"]
+        self._push()
+
+    def set_job_mode(self, job_id, mode):
+        """A suggestion's button in the list: change one file's mode only."""
+        job = self._find(job_id)
+        if job and job.state == "ready" and mode in MODES:
+            job.set_mode(mode, self._settings["images"], self._settings["speed"])
+            self._push()
+
+    def dismiss_tip(self, job_id):
+        job = self._find(job_id)
+        if job:
+            job.tip_dismissed = True
+            self._push()
 
     def cancel(self, job_id):
         job = self._find(job_id)
@@ -221,7 +341,7 @@ class Api:
 
     def clear(self):
         with self._lock:
-            self._jobs = [j for j in self._jobs if j.state in ("waiting", "converting")]
+            self._jobs = [j for j in self._jobs if j.state in ("ready", "waiting", "converting")]
         self._push()
 
     # ----- python -> page -----
@@ -229,7 +349,7 @@ class Api:
         return next((j for j in self._jobs if j.id == job_id), None)
 
     def _snapshot(self) -> dict:
-        return {"jobs": [j.to_dict() for j in self._jobs], "batch": self._batch_start}
+        return {"jobs": [j.to_dict() for j in self._jobs], "batch": self._batch}
 
     def _learn_speed(self, job: Job) -> None:
         """Refine seconds-per-page from a finished file, so later estimates fit this PC."""
@@ -255,6 +375,17 @@ class Api:
                 pass
 
     # ----- background work -----
+    def _analyse_loop(self):
+        while True:
+            job = self._analyse_q.get()
+            if job.state != "ready" or job not in self._jobs:
+                continue
+            info = analyse(job.path)
+            job.total_pages, job.has_text, job.script = info["pages"], info["text"], info["script"]
+            job.analysed = True
+            job.set_estimate(self._settings["speed"])
+            self._push()
+
     def _worker_loop(self):
         while True:
             job = self._pending.get()

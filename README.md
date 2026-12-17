@@ -16,6 +16,8 @@ It is a simple window around free open-source converters:
 
 - Drag and drop files or folders (folders are searched recursively), or browse for files or a folder
 - **Mode cards** for Fast, Accurate and Amharic, each showing what it's best for and how fast and accurate it is
+- **Nothing starts until you press Convert.** Dropped files wait in a *Ready to convert* card that shows each file's pages, size, mode and estimated time. Remove files with ✕, or change the mode first
+- **Mode suggestions:** the app looks inside each file in about a second. A PDF that already has real text gets a *Use Fast* tip; a scan on Fast gets *Use Accurate*; a scan or photo in Amharic gets *Use Amharic*. One click switches; ✕ keeps your choice
 - **Save images** switch: keeps a document's pictures in a folder next to the `.md` and links them (Accurate mode)
 - **Progress panel**: an overall progress ring, files done of total, time left, one strip segment per file and the page being read
 - Every file shows its own percentage and time left. Amharic mode counts real pages; Accurate mode estimates from the page count and the speed measured on your PC, and gets better as you use it

@@ -45,6 +45,11 @@ svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-widt
 .drop h2 { margin: 0; font-size: 16px; font-weight: 600; }
 .drop p { margin: 3px 0 0; font-size: 12.5px; color: var(--muted); }
 .drop a { color: var(--accent); text-decoration: none; }
+.drop.compact { padding: 9px 14px; display: flex; align-items: center; justify-content: center; gap: 10px; }
+.drop.compact .bubble { width: 28px; height: 28px; margin: 0; }
+.drop.compact .bubble svg { width: 17px; height: 17px; }
+.drop.compact h2 { font-size: 13.5px; }
+.drop.compact p { margin: 0; }
 .drop a:hover { text-decoration: underline; }
 
 /* mode cards */
@@ -153,6 +158,80 @@ svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-widt
 .rowpct b { display: block; color: var(--accent); font-size: 13.5px; font-weight: 600; }
 .rowpct span { font-size: 11.5px; color: var(--muted); }
 
+/* ready to convert */
+.ready { display: none; flex-direction: column; min-height: 0; flex: 0 1 auto; }
+.ready.show { display: flex; animation: rise .25s ease; }
+.ready.single { padding: 18px; }
+.single-top { display: flex; gap: 16px; align-items: center; }
+.doc { width: 60px; height: 76px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; flex: none; gap: 2px; }
+.doc svg { width: 28px; height: 28px; }
+.doc span { font: 700 10px "Segoe UI", sans-serif; letter-spacing: .4px; }
+.single-meta { flex: 1; min-width: 0; }
+.kicker { font-size: 12px; color: var(--muted); }
+.single-meta h2 { margin: 1px 0 8px; font-size: 17px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--muted); background: var(--track); padding: 3px 9px; border-radius: 7px; white-space: nowrap; }
+.chip svg { width: 14px; height: 14px; }
+.chip.m-Accurate { background: var(--accent-soft); color: var(--accent); }
+.chip.m-Fast { background: rgba(199,119,0,.12); color: var(--warning); }
+.chip.m-Amharic { background: rgba(31,138,91,.12); color: var(--amharic); }
+.chip.checking { background: transparent; color: var(--faint); padding-left: 2px; }
+.x { width: 30px; height: 30px; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: var(--faint);
+     background: none; border: none; cursor: pointer; flex: none; }
+.x:hover { background: var(--hover); color: var(--text); }
+.x svg { width: 18px; height: 18px; }
+.single-top .x { align-self: flex-start; }
+
+.tip { display: flex; align-items: center; gap: 14px; margin-top: 16px; padding: 12px 14px 12px 14px; border-radius: 12px; border: 1px solid; animation: rise .25s ease; }
+.tip .round { width: 40px; height: 40px; border-radius: 50%; background: var(--card); display: flex; align-items: center; justify-content: center; flex: none; font: 600 18px "Nyala", "Ebrima", sans-serif; }
+.tip .round svg { width: 20px; height: 20px; }
+.tip .words { flex: 1; min-width: 0; }
+.tip b { display: block; font-size: 15px; font-weight: 600; }
+.tip .words span { font-size: 13px; }
+.use { font: 600 14px "Segoe UI", sans-serif; border: none; border-radius: 10px; height: 40px; padding: 0 18px;
+       display: inline-flex; align-items: center; gap: 7px; cursor: pointer; white-space: nowrap; flex: none; transition: filter .15s; }
+.use:hover { filter: brightness(1.07); }
+.use svg { width: 17px; height: 17px; }
+.tip .x { color: inherit; opacity: .85; }
+.tip .x:hover { background: rgba(127,127,127,.12); color: inherit; }
+.tip.Fast     { background: #fdf4e3; border-color: #f1d9a8; color: #8a5300; }
+.tip.Accurate { background: #eaf1fc; border-color: #c4d7f6; color: #1d58b9; }
+.tip.Amharic  { background: #e7f5ee; border-color: #bfe3cf; color: #17734a; }
+.use.Fast { background: #f6b21b; color: #3a2600; } .use.Accurate { background: #2f7de1; color: #fff; } .use.Amharic { background: #16a34a; color: #fff; }
+@media (prefers-color-scheme: dark) {
+  .tip.Fast     { background: #2e2619; border-color: #57461f; color: #f0b04a; }
+  .tip.Accurate { background: #1b2434; border-color: #2c4266; color: #7fabf2; }
+  .tip.Amharic  { background: #1a2b20; border-color: #2a5a3a; color: #5cc97d; }
+  .use.Fast { background: #fbb41a; color: #2a1c00; } .use.Accurate { background: #2f7de1; color: #fff; } .use.Amharic { background: #16a34a; color: #fff; }
+}
+.minitip { display: flex; align-items: center; gap: 6px; margin-top: 5px; font-size: 12px; background: none !important; border: none; padding: 0; }
+.minitip svg { width: 14px; height: 14px; }
+.minitip .use { font-size: 12px; height: 24px; padding: 0 10px; border-radius: 7px; gap: 4px; }
+.minitip .x { width: 22px; height: 22px; } .minitip .x svg { width: 14px; height: 14px; }
+
+.ready-actions { display: flex; align-items: center; gap: 8px; margin-top: 16px; }
+.btn.big { height: 36px; padding: 0 14px; font-size: 13px; }
+.btn.go { background: var(--text); color: var(--bg); border: none; height: 42px; padding: 0 20px; font-weight: 600; font-size: 14px; }
+.btn.go:hover { background: var(--text); filter: brightness(1.15); }
+.btn.go svg { width: 17px; height: 17px; }
+.btn.go small { font-weight: 400; opacity: .75; font-size: 12.5px; }
+.spacer { flex: 1; }
+.rhead { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--line); flex: none; }
+.rhead svg { color: var(--accent); }
+.rhead b { flex: 1; font-size: 14.5px; font-weight: 600; }
+.rhead span { font-size: 12.5px; color: var(--muted); }
+.rrows { overflow: auto; min-height: 60px; flex: 0 1 auto; }
+.rrows .row .time { font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+.rrows .sub { white-space: normal; flex-wrap: wrap; }
+.rfoot { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--line); flex: none; }
+.rfoot .hint { flex: 1; font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; min-width: 0; }
+.rfoot .hint svg { width: 15px; height: 15px; }
+.sub .pill.m-Accurate { background: var(--accent-soft); color: var(--accent); }
+.sub .pill.m-Fast { background: rgba(199,119,0,.12); color: var(--warning); }
+.sub .pill.m-Amharic { background: rgba(31,138,91,.12); color: var(--amharic); }
+.sub .dot { color: var(--faint); }
+.list.hide { display: none; }
+
 /* footer */
 .foot { display: flex; align-items: center; gap: 8px; }
 .foot .sum { flex: 1; font-size: 12.5px; color: var(--muted); }
@@ -202,6 +281,8 @@ svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-widt
     <div class="txt"><b>Save images</b><span id="imagesHint">Pictures go in a folder next to the .md and are linked from it</span></div>
     <span class="switch"></span>
   </div>
+
+  <div class="card ready" id="ready"></div>
 
   <div class="card panel" id="panel" aria-live="polite"></div>
 
@@ -290,7 +371,7 @@ function fmtShortLeft(s, j, now) {
   return s < 60 ? `~${Math.max(1, Math.round(s))} s left` : `~${Math.round(s / 60)} min left`;
 }
 const fmtDuration = (ms) => { const s = Math.round(ms / 1000); return s < 60 ? `${s} s` : s < 3600 ? `${Math.round(s / 60)} min` : `${Math.floor(s / 3600)} h ${Math.round((s % 3600) / 60)} min`; };
-const batchJobs = () => jobs.filter((j) => j.id >= batchStart && j.state !== 'cancelled');
+const batchJobs = () => jobs.filter((j) => j.batch && j.batch === batchStart && j.state !== 'cancelled');
 
 function renderPanel() {
   const panel = $('#panel'), b = batchJobs(), now = Date.now();
@@ -379,18 +460,149 @@ function rowHtml(j) {
     <div class="main"><div class="name" title="${esc(j.name)}">${esc(j.name)}</div>${sub}${bar}</div>
     ${statusHtml(j)}${btn}</div>`;
 }
+/* ---------- ready to convert ---------- */
+const IMG = ['png', 'jpg', 'jpeg', 'tif', 'tiff', 'bmp', 'webp'];
+const MODE_OF = { Fast: 'fast', Accurate: 'accurate', Amharic: 'amharic' };
+const MODE_ICON = {
+  Fast: '<svg class="i" viewBox="0 0 24 24"><path d="M13 3v7h6l-8 11v-7H5l8-11z"/></svg>',
+  Accurate: '<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>',
+  Amharic: 'አ',
+};
+const KIND_NAME = { docx: 'Word', xlsx: 'Excel', xls: 'Excel', pptx: 'PowerPoint', csv: 'CSV', html: 'HTML', htm: 'HTML', epub: 'EPUB' };
+function fmtSize(b) {
+  if (b < 1024) return `${b} B`;
+  if (b < 1024 * 1024) return `${Math.round(b / 1024)} KB`;
+  if (b < 1024 ** 3) return `${(b / 1024 / 1024).toFixed(1)} MB`;
+  return `${(b / 1024 ** 3).toFixed(2)} GB`;
+}
+function estShort(s) {   // "40 s", "16 min", "1 h 5 min"
+  if (s < 60) return `${Math.max(1, Math.round(s))} s`;
+  const m = Math.round(s / 60);
+  return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`;
+}
+function estLong(s) {    // "30 seconds", "16 minutes"
+  if (s < 10) return 'a few seconds';
+  if (s < 60) return `${Math.round(s)} seconds`;
+  const m = Math.round(s / 60);
+  return m < 60 ? `${m} minute${m > 1 ? 's' : ''}` : `${Math.floor(m / 60)} h ${m % 60} min`;
+}
+function best(j) {   // the engine that suits this file, from the quick look inside it
+  if (!j.analysed) return null;
+  const pdf = j.ext === 'pdf', img = IMG.includes(j.ext);
+  if (!pdf && !img) return null;
+  if (pdf && j.text) return 'Fast';
+  if (j.script === 'Ethiopic') return 'Amharic';
+  if (j.script === 'Latin') return 'Accurate';
+  return j.engine === 'Fast' ? 'Accurate' : null;   // a scan we couldn't read: never leave it on Fast
+}
+function tipFor(j) {
+  const b = best(j);
+  if (!b || b === j.engine || j.tip_dismissed) return null;
+  const kind = j.ext === 'pdf' ? 'PDF' : 'image', alt = j.estimates[MODE_OF[b]];
+  if (b === 'Fast') return { b, title: 'This PDF already has real text', text: `Fast mode: ${alt < 10 ? 'a few seconds' : 'about ' + estLong(alt)} instead of ${estLong(j.estimate)}`,
+                             mini: `Has real text, Fast takes ${alt < 10 ? 'a few seconds' : 'about ' + estShort(alt)}` };
+  if (b === 'Amharic') return { b, title: 'This looks like Amharic', text: 'Amharic mode reads Ethiopic script', mini: 'Looks like Amharic' };
+  if (j.engine === 'Amharic') return { b, title: `This ${kind} doesn't look like Amharic`, text: 'Accurate mode reads English scans, tables and columns better',
+                                       mini: 'Not Amharic, Accurate reads it better' };
+  return { b, title: `This ${kind} looks scanned`, text: 'Fast mode would find almost no text. Accurate reads it.', mini: 'Looks scanned, Accurate reads it' };
+}
+const useBtn = (t, id) => `<button class="use ${t.b}" data-use="${MODE_OF[t.b]}" data-id="${id}">${t.b === 'Amharic' ? '' : MODE_ICON[t.b]}Use ${t.b}</button>`;
+function routeNote(j) {   // why a file ignores the mode cards
+  const pdf = j.ext === 'pdf', img = IMG.includes(j.ext);
+  if (!pdf && !img && state.mode !== 'fast') return `${KIND_NAME[j.ext] || j.ext.toUpperCase()} always uses Fast`;
+  if (img && state.mode === 'fast') return 'Images always use Accurate';
+  return '';
+}
+
+function renderReady(ready) {
+  const box = $('#ready');
+  if (!ready.length) { box.className = 'card ready'; box.innerHTML = ''; return; }
+  const running = jobs.some((j) => j.state === 'waiting' || j.state === 'converting');
+  const total = ready.reduce((a, j) => a + j.estimate, 0);
+  const pages = ready.reduce((a, j) => a + (j.total_pages || 1), 0);
+  const playIcon = '<svg class="i" viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg>';
+  const plusIcon = '<svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>';
+  if (ready.length === 1) {
+    const j = ready[0], t = TYPE[j.ext] || 't-other', tip = tipFor(j);
+    const checking = !j.analysed && (j.ext === 'pdf' || IMG.includes(j.ext));
+    const chips = [];
+    if (j.ext === 'pdf') chips.push(checking ? '' : `<span class="chip"><svg class="i" viewBox="0 0 24 24"><path d="M8 4h9a2 2 0 0 1 2 2v12"/><rect x="5" y="7" width="11" height="14" rx="2"/></svg>${j.total_pages} page${j.total_pages > 1 ? 's' : ''}</span>`);
+    chips.push(`<span class="chip"><svg class="i" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></svg>${fmtSize(j.size)}</span>`);
+    chips.push(`<span class="chip m-${j.engine}">${j.engine === 'Amharic' ? '<b style="font:600 13px Nyala,Ebrima,sans-serif">አ</b>' : MODE_ICON[j.engine]}${j.engine}</span>`);
+    chips.push(checking ? '<span class="chip checking">Checking the file…</span>'
+      : `<span class="chip"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>about ${estShort(j.estimate)}</span>`);
+    const note = routeNote(j);
+    box.className = 'card ready single show';
+    box.innerHTML = `<div class="single-top">
+        <div class="doc ${t}">${ICON.file}<span>${esc((j.ext || 'file').toUpperCase().slice(0, 4))}</span></div>
+        <div class="single-meta"><div class="kicker">${running ? 'Ready to convert next' : 'Ready to convert'}</div>
+          <h2 title="${esc(j.name)}">${esc(j.name)}</h2><div class="chips">${chips.join('')}</div>
+          ${note ? `<div class="kicker" style="margin-top:6px">${esc(note)}</div>` : ''}</div>
+        <button class="x" data-remove="${j.id}" title="Remove">${ICON.x}</button></div>
+      ${tip ? `<div class="tip ${tip.b}"><span class="round">${MODE_ICON[tip.b]}</span>
+        <div class="words"><b>${esc(tip.title)}</b><span>${esc(tip.text)}</span></div>
+        ${useBtn(tip, 0)}<button class="x" data-dismiss="${j.id}" title="Keep ${j.engine}">${ICON.x}</button></div>` : ''}
+      <div class="ready-actions"><button class="btn big" data-add>${plusIcon}Add more files</button><span class="spacer"></span>
+        <button class="btn go" data-convert>${playIcon}Convert <small>· about ${estShort(total)}</small></button></div>`;
+    return;
+  }
+  const size = ready.reduce((a, j) => a + j.size, 0);
+  const rows = ready.map((j) => {
+    const t = TYPE[j.ext] || 't-other', tip = tipFor(j), note = routeNote(j);
+    const checking = !j.analysed && (j.ext === 'pdf' || IMG.includes(j.ext));
+    const bits = [];
+    if (j.ext === 'pdf' && !checking) bits.push(`${j.total_pages} page${j.total_pages > 1 ? 's' : ''}`);
+    if (note) bits.push(esc(note));
+    bits.push(fmtSize(j.size));
+    if (checking) bits.push('checking…');
+    return `<div class="row"><span class="badge ${t}">${esc((j.ext || 'file').toUpperCase().slice(0, 4))}</span>
+      <div class="main"><div class="name" title="${esc(j.name)}">${esc(j.name)}</div>
+        <div class="sub"><span class="pill m-${j.engine}">${j.engine}</span>${bits.join('<span class="dot">·</span>')}</div>
+        ${tip ? `<div class="minitip tip ${tip.b}">${tip.b === 'Amharic' ? '' : MODE_ICON[tip.b]}${esc(tip.mini)}${useBtn(tip, j.id)}<button class="x" data-dismiss="${j.id}" title="Keep ${j.engine}">${ICON.x}</button></div>` : ''}
+      </div><span class="time">~${estShort(j.estimate)}</span>
+      <button class="x" data-remove="${j.id}" title="Remove">${ICON.x}</button></div>`;
+  }).join('');
+  box.className = 'card ready show';
+  box.innerHTML = `<div class="rhead"><svg class="i" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg>
+      <b>${running ? 'Ready to convert next' : 'Ready to convert'}</b><span>${ready.length} files · ${pages} pages · ${fmtSize(size)}</span></div>
+    <div class="rrows">${rows}</div>
+    <div class="rfoot"><span class="hint"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></svg>Change the mode above to update these files</span>
+      <button class="btn big" data-clear-ready>Clear</button>
+      <button class="btn go" data-convert>${playIcon}Convert ${ready.length} files <small>· ${pages} pages · about ${estShort(total)}</small></button></div>`;
+}
+$('#ready').addEventListener('click', (e) => {
+  const a = api(); if (!a) return;
+  const el = (q) => e.target.closest(q);
+  if (el('[data-convert]')) a.convert();
+  else if (el('[data-add]')) a.browse_files();
+  else if (el('[data-clear-ready]')) a.clear_ready();
+  else if (el('[data-remove]')) a.remove(Number(el('[data-remove]').dataset.remove));
+  else if (el('[data-dismiss]')) a.dismiss_tip(Number(el('[data-dismiss]').dataset.dismiss));
+  else if (el('[data-use]')) {
+    const u = el('[data-use]'), id = Number(u.dataset.id);
+    if (id) a.set_job_mode(id, u.dataset.use);          // one row in the list
+    else { state.mode = u.dataset.use; saveSettings(); } // the only file: switch the mode card
+  }
+});
+
 window.renderJobs = (snap) => {
-  jobs = snap.jobs; batchStart = snap.batch || 1;
+  jobs = snap.jobs; batchStart = snap.batch || 0;
+  const ready = jobs.filter((j) => j.state === 'ready');
+  const run = jobs.filter((j) => j.state !== 'ready');
+  $('#drop').classList.toggle('compact', jobs.length > 0);
+  renderReady(ready);
   renderPanel();
   const box = $('#list');
-  box.innerHTML = jobs.length ? jobs.map(rowHtml).join('')
-    : `<div class="empty">${ICON.file}<span>Your converted files will show up here</span></div>`;
+  box.classList.toggle('hide', !run.length && ready.length > 0);
+  box.innerHTML = run.length ? run.map(rowHtml).join('')
+    : `<div class="empty">${ICON.file}<span>Drop files to get started. Nothing converts until you press Convert.</span></div>`;
   const c = (s) => jobs.filter((j) => j.state === s).length;
-  const parts = jobs.length ? [`${c('done')} done`] : [];
+  const parts = run.length ? [`${c('done')} done`] : [];
   if (c('converting')) parts.push(`${c('converting')} converting`);
   if (c('waiting')) parts.push(`${c('waiting')} waiting`);
   if (c('failed')) parts.push(`${c('failed')} failed`);
   $('#sum').textContent = parts.join(' · ');
+  $('#clear').style.visibility = run.length ? '' : 'hidden';
 };
 $('#list').addEventListener('click', (e) => {
   const o = e.target.closest('[data-open]'), x = e.target.closest('[data-cancel]');
@@ -408,7 +620,7 @@ setInterval(() => {   // estimates move with time, so refresh the numbers every 
 }, 1000);
 
 applySettings();
-window.renderJobs({ jobs: [], batch: 1 });
+window.renderJobs({ jobs: [], batch: 0 });
 window.addEventListener('pywebviewready', async () => {
   const s = await api().get_state();
   if (touched) api().set_settings(state.mode, state.images, ++seq);   // a click before load wins
