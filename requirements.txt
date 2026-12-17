@@ -1,5 +1,5 @@
 markitdown[all]>=0.1.10
 docling>=2.0
-tkinterdnd2>=0.4
+pywebview>=5  # the window (Edge WebView2); gives full paths for dropped files
 pyarrow>=17  # older pyarrow crashes onnxruntime (used by Docling) on Windows
-pypdfium2>=4  # renders PDF pages for Amharic mode (also installed by Docling)
+pypdfium2>=4  # page counts and page rendering (also installed by Docling)

@@ -14,22 +14,24 @@ It is a simple window around free open-source converters:
 
 ## Features
 
-- Drag and drop files or folders (folders are searched recursively), or click to browse
-- Mode switch: Fast (MarkItDown), Accurate (Docling) or Amharic (Tesseract)
-- Optional: save a document's pictures and link them from the Markdown (Docling)
+- Drag and drop files or folders (folders are searched recursively), or browse for files or a folder
+- **Mode cards** for Fast, Accurate and Amharic, each showing what it's best for and how fast and accurate it is
+- **Save images** switch: keeps a document's pictures in a folder next to the `.md` and links them (Accurate mode)
+- **Progress panel**: an overall progress ring, files done of total, time left, one strip segment per file and the page being read
+- Every file shows its own percentage and time left. Amharic mode counts real pages; Accurate mode estimates from the page count and the speed measured on your PC, and gets better as you use it
+- A summary when a run finishes: files converted, time taken, pages and failures
 - Images (PNG, JPG, TIFF, BMP, WebP) go through Docling (or Tesseract in Amharic mode), so their text is read
-- Amharic mode shows real page progress ("Page 3 of 40"), keeps paragraphs, turns large lines into `##` headings and fixes the sentence end `፡፡` to `።`
-- One file at a time, with a live timer, **Open** button when done and a short reason when it fails
+- Amharic mode keeps paragraphs, turns large lines into `##` headings and fixes the sentence end `፡፡` to `።`
 - **Cancel** stops a running conversion and leaves no half-written file
 - Never overwrites: if `report.md` exists, the new file is `report (2).md`
-- Sharp on high-DPI (scaled) displays
+- Follows Windows' light or dark theme, and remembers your mode and Save images choice
 
 Supported: PDF, DOCX, PPTX, XLSX, XLS, HTML, EPUB, CSV, JSON, XML, MSG, ZIP, TXT and common image formats.
 Not supported: old `.doc` / `.ppt` and `.rtf`. Save those as the newer formats first.
 
 ## Install
 
-Needs Windows and [Python 3.10+](https://www.python.org/downloads/) (with Tkinter, which the standard installer includes).
+Needs Windows 10 or 11 and [Python 3.10+](https://www.python.org/downloads/). The window uses Microsoft Edge WebView2, which Windows 11 already has.
 
 ```powershell
 git clone https://github.com/Solomon-Awoke/doc-to-markdown.git
@@ -72,7 +74,8 @@ pip install -U pyarrow
 
 ## How it works
 
-- `doc_to_markdown.pyw`: the window (Tkinter + tkinterdnd2). It queues files and runs them one by one.
+- `doc_to_markdown.pyw`: starts the window with pywebview, queues files and runs them one by one. It counts pages, estimates time and learns your PC's speed (saved in `%LOCALAPPDATA%\DocToMarkdown\settings.json`).
+- `ui/index.html`: the whole interface (HTML, CSS and JavaScript, no internet needed). It follows Windows' light or dark theme.
 - `convert_one.py`: converts a single file. Each file runs in its own process, so Cancel can stop it and a crash in a converter can't close the window. You can also use it from the command line:
 
 ```powershell

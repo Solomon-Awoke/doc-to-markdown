@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Doc to Markdown</title>
+<style>
+:root {
+  --bg: #f4f4f1; --card: #ffffff; --line: rgba(0,0,0,.09); --line-strong: rgba(0,0,0,.18);
+  --text: #1d1d1c; --muted: #6a6a66; --faint: #9a9a95; --track: #ebebe7; --hover: #f6f6f3;
+  --accent: #2f6fdb; --accent-soft: rgba(47,111,219,.08); --accent-ring: rgba(47,111,219,.25);
+  --success: #2e7d32; --success-soft: rgba(46,125,50,.10); --danger: #c62828; --danger-soft: rgba(198,40,40,.08);
+  --warning: #c77700; --amharic: #1f8a5b; --on-accent: #fff;
+  --radius: 10px; --radius-lg: 14px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1b1a; --card: #252524; --line: rgba(255,255,255,.08); --line-strong: rgba(255,255,255,.18);
+    --text: #ededeb; --muted: #a3a39e; --faint: #76766f; --track: #343432; --hover: #2c2c2b;
+    --accent: #6c9cf0; --accent-soft: rgba(108,156,240,.12); --accent-ring: rgba(108,156,240,.30);
+    --success: #6cc070; --success-soft: rgba(108,192,112,.12); --danger: #ef7a7a; --danger-soft: rgba(239,122,122,.10);
+    --warning: #f0b04a; --amharic: #4cc493; --on-accent: #10131a;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: var(--bg); color: var(--text);
+  font: 14px/1.5 "Segoe UI Variable Text", "Segoe UI", system-ui, "Nyala", "Ebrima", sans-serif;
+  -webkit-user-select: none; user-select: none;
+}
+.app { height: 100%; display: flex; flex-direction: column; padding: 16px 18px; gap: 12px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-lg); }
+svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8;
+        stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.label { font-size: 12.5px; color: var(--muted); margin: 0 0 8px 2px; }
+
+/* drop zone */
+.drop { position: relative; border: 1.5px dashed var(--line-strong); border-radius: var(--radius-lg);
+        padding: 16px 16px; text-align: center; cursor: pointer; transition: all .15s ease; background: var(--card); }
+.drop:hover { border-color: var(--accent); }
+.drop.over { border-color: var(--accent); border-style: solid; background: var(--accent-soft); transform: scale(1.005); }
+.drop .bubble { width: 40px; height: 40px; border-radius: 50%; background: var(--accent-soft); color: var(--accent);
+                display: flex; align-items: center; justify-content: center; margin: 0 auto 8px; }
+.drop .bubble svg { width: 24px; height: 24px; }
+.drop h2 { margin: 0; font-size: 16px; font-weight: 600; }
+.drop p { margin: 3px 0 0; font-size: 12.5px; color: var(--muted); }
+.drop a { color: var(--accent); text-decoration: none; }
+.drop a:hover { text-decoration: underline; }
+
+/* mode cards */
+.modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.mode { position: relative; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-lg);
+        padding: 14px 14px 13px; cursor: pointer; text-align: left; font: inherit; color: inherit;
+        transition: border-color .15s, box-shadow .15s, background .15s; }
+.mode:hover { border-color: var(--line-strong); background: var(--hover); }
+.mode.on { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-ring); background: var(--card); }
+.mode:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent-ring); }
+.mode .top { display: flex; justify-content: space-between; align-items: center; height: 26px; }
+.mode .ico { width: 30px; height: 30px; border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+.mode .ico.fast { background: rgba(199,119,0,.12); color: var(--warning); }
+.mode .ico.accurate { background: var(--accent-soft); color: var(--accent); }
+.mode .ico.amharic { background: rgba(31,138,91,.12); color: var(--amharic); font: 600 18px "Nyala", "Ebrima", sans-serif; }
+.mode .tick { color: var(--accent); opacity: 0; transform: scale(.6); transition: all .15s; }
+.mode.on .tick { opacity: 1; transform: scale(1); }
+.mode h3 { margin: 9px 0 1px; font-size: 15px; font-weight: 600; }
+.mode .for { margin: 0 0 12px; font-size: 12px; color: var(--muted); min-height: 36px; }
+.meter { display: grid; grid-template-columns: 56px 1fr; align-items: center; gap: 8px; font-size: 11px; color: var(--faint); margin-top: 5px; }
+.bar { height: 5px; border-radius: 3px; background: var(--track); overflow: hidden; }
+.bar i { display: block; height: 100%; border-radius: 3px; }
+.bar i.speed { background: var(--success); }
+.bar i.acc { background: var(--accent); }
+
+/* save images */
+.option { display: flex; align-items: center; gap: 12px; padding: 12px 14px; cursor: pointer; transition: opacity .15s; }
+.option .ico { width: 34px; height: 34px; border-radius: 9px; background: var(--track); color: var(--muted);
+               display: flex; align-items: center; justify-content: center; transition: all .15s; }
+.option.checked .ico { background: var(--accent-soft); color: var(--accent); }
+.option .txt { flex: 1; min-width: 0; }
+.option .txt b { display: block; font-weight: 600; font-size: 14px; }
+.option .txt span { font-size: 12px; color: var(--muted); }
+.option.disabled { cursor: default; }
+.option.disabled .ico, .option.disabled b, .option.disabled .switch { opacity: .45; }
+.switch { width: 40px; height: 24px; border-radius: 12px; background: var(--line-strong); position: relative; flex: none; transition: background .18s; }
+.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%;
+                 background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform .18s; }
+.option.checked .switch { background: var(--accent); }
+.option.checked .switch::after { transform: translateX(16px); }
+
+/* file list */
+.list { flex: 1; min-height: 120px; overflow: auto; }
+.empty { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--faint); font-size: 13px; gap: 6px; padding: 24px; }
+.empty svg { width: 26px; height: 26px; }
+.row { display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-bottom: 1px solid var(--line); }
+.row:last-child { border-bottom: none; }
+.badge { width: 38px; height: 38px; border-radius: 9px; display: flex; align-items: center; justify-content: center;
+         font: 700 10px "Segoe UI", sans-serif; letter-spacing: .3px; flex: none; }
+.t-pdf { background: rgba(198,40,40,.10); color: #c62828; } .t-doc { background: rgba(47,111,219,.10); color: #2f6fdb; }
+.t-xls { background: rgba(46,125,50,.10); color: #2e7d32; } .t-ppt { background: rgba(216,90,48,.12); color: #d85a30; }
+.t-img { background: rgba(127,119,221,.14); color: #6d63d3; } .t-other { background: var(--track); color: var(--muted); }
+@media (prefers-color-scheme: dark) {
+  .t-pdf { color: #f08a8a; } .t-doc { color: #8fb3f3; } .t-xls { color: #85c98a; } .t-ppt { color: #f0a17f; } .t-img { color: #ada6f0; }
+}
+.main { flex: 1; min-width: 0; }
+.name { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sub { font-size: 12px; color: var(--muted); display: flex; gap: 6px; align-items: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sub .pill { font-size: 11px; padding: 0 7px; border-radius: 6px; background: var(--track); color: var(--muted); }
+.sub.err { color: var(--danger); white-space: normal; }
+.progress { height: 4px; border-radius: 2px; background: var(--track); margin-top: 7px; overflow: hidden; position: relative; }
+.progress i { position: absolute; top: 0; bottom: 0; left: 0; background: var(--accent); border-radius: 2px; transition: width .4s; }
+.progress.indef i { width: 30%; animation: slide 1.4s ease-in-out infinite; }
+@keyframes slide { 0% { left: -30%; } 100% { left: 100%; } }
+.status { font-size: 12.5px; white-space: nowrap; display: flex; align-items: center; gap: 5px; }
+.status.converting { color: var(--accent); } .status.done { color: var(--success); }
+.status.failed { color: var(--danger); } .status.waiting, .status.cancelled { color: var(--faint); }
+.status svg { width: 16px; height: 16px; }
+.btn { font: inherit; font-size: 12.5px; color: var(--text); background: transparent; border: 1px solid var(--line-strong);
+       border-radius: 8px; padding: 5px 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.btn:hover { background: var(--hover); }
+.btn svg { width: 16px; height: 16px; }
+.btn.ghost { border-color: transparent; color: var(--muted); }
+.btn.ghost:hover { color: var(--text); }
+
+/* progress panel */
+.panel { display: none; align-items: center; gap: 18px; padding: 16px 18px; }
+.panel.show { display: flex; animation: rise .25s ease; }
+@keyframes rise { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.ring { position: relative; width: 92px; height: 92px; flex: none; }
+.ring svg { width: 92px; height: 92px; transform: rotate(-90deg); }
+.ring circle { fill: none; stroke-width: 8; }
+.ring .track { stroke: var(--track); }
+.ring .fill { stroke: var(--accent); stroke-linecap: round; transition: stroke-dashoffset .6s ease, stroke .3s; }
+.ring .mid { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.ring .pct { font-size: 22px; font-weight: 600; letter-spacing: -.3px; }
+.ring .cap { font-size: 11px; color: var(--muted); margin-top: -3px; }
+.panel .info { flex: 1; min-width: 0; }
+.panel h4 { margin: 0; font-size: 16px; font-weight: 600; }
+.panel .when { margin: 2px 0 10px; font-size: 12.5px; color: var(--muted); display: flex; align-items: center; gap: 5px; }
+.panel .when svg { width: 15px; height: 15px; }
+.strip { display: flex; gap: 4px; margin-bottom: 9px; }
+.strip span { flex: 1; height: 6px; border-radius: 3px; background: var(--track); position: relative; overflow: hidden; }
+.strip span.done { background: var(--success); } .strip span.failed { background: var(--danger); }
+.strip span i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); transition: width .6s; }
+.panel .now { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.panel .now b { color: var(--text); font-weight: 500; }
+.panel.finished { border-color: var(--success); }
+.panel.finished.some-failed { border-color: var(--line-strong); }
+.okdot { width: 64px; height: 64px; border-radius: 50%; background: var(--success-soft); color: var(--success);
+         display: flex; align-items: center; justify-content: center; flex: none; animation: pop .35s ease; }
+.okdot svg { width: 32px; height: 32px; stroke-width: 2.2; }
+.okdot.warn { background: var(--danger-soft); color: var(--danger); }
+@keyframes pop { 0% { transform: scale(.6); opacity: 0; } 70% { transform: scale(1.08); } 100% { transform: scale(1); opacity: 1; } }
+.rowpct { text-align: right; white-space: nowrap; min-width: 92px; }
+.rowpct b { display: block; color: var(--accent); font-size: 13.5px; font-weight: 600; }
+.rowpct span { font-size: 11.5px; color: var(--muted); }
+
+/* footer */
+.foot { display: flex; align-items: center; gap: 8px; }
+.foot .sum { flex: 1; font-size: 12.5px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="drop" id="drop" title="Click to choose files">
+    <div class="bubble"><svg class="i" viewBox="0 0 24 24"><path d="M7 18a4.6 4.4 0 0 1 0-9 5 4.5 0 0 1 11 2h1a3.5 3.5 0 0 1 0 7h-1"/><path d="M9 15l3-3 3 3"/><path d="M12 12v9"/></svg></div>
+    <h2>Drop files or a folder</h2>
+    <p><a href="#" id="browse">Browse files</a> · <a href="#" id="folder">choose a folder</a> · no size limit</p>
+  </div>
+
+  <div>
+    <p class="label">Choose a mode</p>
+    <div class="modes" role="radiogroup" aria-label="Mode">
+      <button class="mode" data-mode="fast" role="radio">
+        <div class="top"><span class="ico fast"><svg class="i" viewBox="0 0 24 24"><path d="M13 3v7h6l-8 11v-7H5l8-11z"/></svg></span>
+          <svg class="i tick" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 12l2 2 4-4"/></svg></div>
+        <h3>Fast</h3>
+        <p class="for">Word, Excel, PowerPoint and PDFs with real text</p>
+        <div class="meter">Speed<div class="bar"><i class="speed" style="width:95%"></i></div></div>
+        <div class="meter">Accuracy<div class="bar"><i class="acc" style="width:55%"></i></div></div>
+      </button>
+      <button class="mode" data-mode="accurate" role="radio">
+        <div class="top"><span class="ico accurate"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg></span>
+          <svg class="i tick" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 12l2 2 4-4"/></svg></div>
+        <h3>Accurate</h3>
+        <p class="for">Scanned PDFs, tables and multi-column pages</p>
+        <div class="meter">Speed<div class="bar"><i class="speed" style="width:35%"></i></div></div>
+        <div class="meter">Accuracy<div class="bar"><i class="acc" style="width:92%"></i></div></div>
+      </button>
+      <button class="mode" data-mode="amharic" role="radio">
+        <div class="top"><span class="ico amharic">አ</span>
+          <svg class="i tick" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 12l2 2 4-4"/></svg></div>
+        <h3>Amharic</h3>
+        <p class="for">Ethiopic scans and photos, with English mixed in</p>
+        <div class="meter">Speed<div class="bar"><i class="speed" style="width:60%"></i></div></div>
+        <div class="meter">Accuracy<div class="bar"><i class="acc" style="width:80%"></i></div></div>
+      </button>
+    </div>
+  </div>
+
+  <div class="card option" id="images" role="switch" tabindex="0">
+    <span class="ico"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 16l-5-5-9 9"/></svg></span>
+    <div class="txt"><b>Save images</b><span id="imagesHint">Pictures go in a folder next to the .md and are linked from it</span></div>
+    <span class="switch"></span>
+  </div>
+
+  <div class="card panel" id="panel" aria-live="polite"></div>
+
+  <div class="card list" id="list"></div>
+
+  <div class="foot">
+    <span class="sum" id="sum"></span>
+    <button class="btn ghost" id="clear"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12"/><path d="M9 7V4h6v3"/></svg>Clear list</button>
+    <button class="btn" id="openFolder"><svg class="i" viewBox="0 0 24 24"><path d="M5 4h4l3 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2"/></svg>Open output folder</button>
+  </div>
+</div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const ICON = {
+  check: '<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 12l2 2 4-4"/></svg>',
+  alert: '<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>',
+  open:  '<svg class="i" viewBox="0 0 24 24"><path d="M12 6H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/><path d="M11 13l9-9"/><path d="M15 4h5v5"/></svg>',
+  x:     '<svg class="i" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>',
+  file:  '<svg class="i" viewBox="0 0 24 24"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2z"/></svg>',
+};
+const TYPE = { pdf: 't-pdf', docx: 't-doc', xlsx: 't-xls', xls: 't-xls', csv: 't-xls', pptx: 't-ppt',
+               png: 't-img', jpg: 't-img', jpeg: 't-img', tif: 't-img', tiff: 't-img', bmp: 't-img', webp: 't-img' };
+let state = { mode: 'fast', images: false };
+let jobs = [];
+
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const elapsed = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return s >= 60 ? `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, '0')} s` : `${s} s`; };
+const api = () => window.pywebview && window.pywebview.api;
+
+function applySettings() {
+  document.querySelectorAll('.mode').forEach((b) => {
+    const on = b.dataset.mode === state.mode;
+    b.classList.toggle('on', on); b.setAttribute('aria-checked', on);
+  });
+  const opt = $('#images'), usable = state.mode === 'accurate';
+  opt.classList.toggle('disabled', !usable);
+  opt.classList.toggle('checked', usable && state.images);
+  opt.setAttribute('aria-checked', usable && state.images);
+  $('#imagesHint').textContent = usable
+    ? 'Pictures go in a folder next to the .md and are linked from it'
+    : 'Only in Accurate mode. Fast and Amharic save text only.';
+}
+let touched = false, seq = 0;   // seq: Python runs calls on threads, so an older save must not win
+function saveSettings() { touched = true; applySettings(); api() && api().set_settings(state.mode, state.images, ++seq); }
+
+document.querySelectorAll('.mode').forEach((b) => b.addEventListener('click', () => { state.mode = b.dataset.mode; saveSettings(); }));
+function toggleImages() { if (state.mode !== 'accurate') return; state.images = !state.images; saveSettings(); }
+$('#images').addEventListener('click', toggleImages);
+$('#images').addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggleImages(); } });
+
+// drop zone: the page draws the hover; Python receives the real paths
+let depth = 0;
+document.addEventListener('dragenter', (e) => { e.preventDefault(); depth++; $('#drop').classList.add('over'); });
+document.addEventListener('dragleave', () => { depth = Math.max(0, depth - 1); if (!depth) $('#drop').classList.remove('over'); });
+document.addEventListener('dragover', (e) => e.preventDefault());
+document.addEventListener('drop', (e) => { e.preventDefault(); depth = 0; $('#drop').classList.remove('over'); });
+$('#drop').addEventListener('click', () => api() && api().browse_files());
+$('#browse').addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); api() && api().browse_files(); });
+$('#folder').addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); api() && api().browse_folder(); });
+$('#clear').addEventListener('click', () => api() && api().clear());
+$('#openFolder').addEventListener('click', () => api() && api().open_folder());
+
+/* ---------- progress maths (estimates in seconds, from the backend) ---------- */
+let batchStart = 1;
+const FINISHED = ['done', 'failed', 'cancelled'];
+function fraction(j, now) {
+  if (FINISHED.includes(j.state)) return 1;
+  if (j.state !== 'converting') return 0;
+  if (j.pages) return Math.min(0.99, Math.max(0, (j.page - 0.5) / j.pages));   // real pages (Amharic)
+  return Math.min(0.97, (now - j.started) / 1000 / j.estimate);              // time-based estimate
+}
+function secondsLeft(j, now) {
+  if (FINISHED.includes(j.state)) return 0;
+  if (j.state === 'waiting') return j.estimate;
+  if (j.pages) return Math.max(1, j.estimate * (1 - fraction(j, now)));
+  return Math.max(0, j.estimate - (now - j.started) / 1000);
+}
+function fmtLeft(s) {
+  if (s < 45) return 'Less than a minute left';
+  const m = Math.round(s / 60);
+  return m < 60 ? `About ${m} min left` : `About ${Math.floor(m / 60)} h ${m % 60} min left`;
+}
+function fmtShortLeft(s, j, now) {
+  if (!j.pages && (now - j.started) / 1000 > j.estimate) return 'almost done…';
+  return s < 60 ? `~${Math.max(1, Math.round(s))} s left` : `~${Math.round(s / 60)} min left`;
+}
+const fmtDuration = (ms) => { const s = Math.round(ms / 1000); return s < 60 ? `${s} s` : s < 3600 ? `${Math.round(s / 60)} min` : `${Math.floor(s / 3600)} h ${Math.round((s % 3600) / 60)} min`; };
+const batchJobs = () => jobs.filter((j) => j.id >= batchStart && j.state !== 'cancelled');
+
+function renderPanel() {
+  const panel = $('#panel'), b = batchJobs(), now = Date.now();
+  if (!b.length) { panel.className = 'card panel'; panel.innerHTML = ''; return; }
+  const running = b.some((j) => j.state === 'waiting' || j.state === 'converting');
+  if (running) {
+    const total = b.reduce((a, j) => a + j.estimate, 0) || 1;
+    const doneW = b.reduce((a, j) => a + j.estimate * fraction(j, now), 0);
+    const pct = Math.min(99, Math.floor(100 * doneW / total));
+    const left = b.reduce((a, j) => a + secondsLeft(j, now), 0);
+    const cur = b.find((j) => j.state === 'converting');
+    const n = b.filter((j) => FINISHED.includes(j.state)).length + (cur ? 1 : 0);
+    const startedAt = Math.min(...b.filter((j) => j.started).map((j) => j.started), now);
+    let now_ = '';
+    if (cur) {
+      const pageTxt = cur.pages ? ` · page ${cur.page} of ${cur.pages}`
+        : cur.total_pages > 1 ? ` · page ~${Math.max(1, Math.round(fraction(cur, now) * cur.total_pages))} of ${cur.total_pages}` : '';
+      now_ = `Now: <b>${esc(cur.name)}</b> · ${esc(cur.engine)}${pageTxt}`;
+    }
+    const C = 2 * Math.PI * 38;
+    const strip = b.length <= 40 ? `<div class="strip">${b.map((j) => j.state === 'converting'
+      ? `<span><i style="width:${Math.round(100 * fraction(j, now))}%"></i></span>`
+      : `<span class="${j.state === 'done' ? 'done' : j.state === 'failed' ? 'failed' : ''}"></span>`).join('')}</div>` : '';
+    if (!panel.querySelector('.ring')) {
+      panel.innerHTML = `<div class="ring"><svg viewBox="0 0 92 92"><circle class="track" cx="46" cy="46" r="38"/>
+        <circle class="fill" cx="46" cy="46" r="38" stroke-dasharray="${C}" stroke-dashoffset="${C}"/></svg>
+        <div class="mid"><span class="pct"></span><span class="cap">overall</span></div></div>
+        <div class="info"><h4></h4><p class="when"></p><div class="stripbox"></div><div class="now"></div></div>`;
+    }
+    panel.className = 'card panel show';
+    panel.querySelector('.fill').setAttribute('stroke-dashoffset', C * (1 - pct / 100));
+    panel.querySelector('.pct').textContent = `${pct}%`;
+    panel.querySelector('h4').textContent = `Converting ${n || 1} of ${b.length} file${b.length > 1 ? 's' : ''}`;
+    panel.querySelector('.when').innerHTML = `<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>${fmtLeft(left)} · started ${fmtDuration(now - startedAt)} ago`;
+    panel.querySelector('.stripbox').innerHTML = strip;
+    panel.querySelector('.now').innerHTML = now_;
+  } else {
+    if (panel.classList.contains('finished') && panel.dataset.batch == batchStart && panel.dataset.count == b.length) return;
+    const done = b.filter((j) => j.state === 'done'), failed = b.filter((j) => j.state === 'failed');
+    const t0 = Math.min(...b.filter((j) => j.started).map((j) => j.started));
+    const t1 = Math.max(...b.map((j) => j.finished || 0));
+    const pages = done.reduce((a, j) => a + (j.total_pages || 1), 0);
+    const title = !failed.length ? (b.length > 1 ? `All ${b.length} files converted` : 'File converted')
+      : done.length ? `${done.length} of ${b.length} files converted` : (b.length > 1 ? 'Nothing could be converted' : "This file couldn't be converted");
+    const bits = [];
+    if (isFinite(t0) && t1 > t0) bits.push(fmtDuration(t1 - t0));
+    if (pages) bits.push(`${pages} page${pages > 1 ? 's' : ''}`);
+    if (failed.length) bits.push(`${failed.length} failed`);
+    panel.dataset.batch = batchStart; panel.dataset.count = b.length;
+    panel.className = `card panel show finished${failed.length ? ' some-failed' : ''}`;
+    panel.innerHTML = `<div class="okdot${done.length ? '' : ' warn'}">${done.length
+        ? '<svg class="i" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg>'
+        : '<svg class="i" viewBox="0 0 24 24"><path d="M12 8v5"/><path d="M12 16.5h.01"/></svg>'}</div>
+      <div class="info"><h4>${esc(title)}</h4><p class="when" style="margin-bottom:0">${esc(bits.join(' · '))}</p></div>
+      ${done.length ? `<button class="btn" id="panelFolder"><svg class="i" viewBox="0 0 24 24"><path d="M5 4h4l3 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2"/></svg>Open folder</button>` : ''}`;
+    const pf = $('#panelFolder'); if (pf) pf.addEventListener('click', () => api() && api().open_folder());
+  }
+}
+
+function rowPctHtml(j, now) {
+  const f = fraction(j, now), left = secondsLeft(j, now);
+  const top = j.pages ? `Page ${j.page} of ${j.pages}` : `${j.engine === 'Fast' ? '' : '~'}${Math.round(100 * f)}%`;
+  return `<b>${top}</b><span>${fmtShortLeft(left, j, now)}</span>`;
+}
+
+function statusHtml(j) {
+  if (j.state === 'converting') return `<div class="rowpct" data-pct="${j.id}">${rowPctHtml(j, Date.now())}</div>`;
+  if (j.state === 'done') return `<span class="status done">${ICON.check}Done</span>`;
+  if (j.state === 'failed') return `<span class="status failed">${ICON.alert}Failed</span>`;
+  if (j.state === 'cancelled') return `<span class="status cancelled">Cancelled</span>`;
+  return `<span class="status waiting">Waiting</span>`;
+}
+function rowHtml(j) {
+  const t = TYPE[j.ext] || 't-other';
+  let sub = `<div class="sub"><span class="pill">${esc(j.engine)}</span></div>`;
+  if (j.state === 'done') sub = `<div class="sub"><span class="pill">${esc(j.engine)}</span>${esc(j.output)}</div>`;
+  if (j.state === 'failed') sub = `<div class="sub err">${esc(j.note)}</div>`;
+  let bar = '';
+  if (j.state === 'converting') bar = j.engine === 'Fast'
+    ? `<div class="progress indef"><i></i></div>`
+    : `<div class="progress"><i data-bar="${j.id}" style="width:${Math.round(100 * fraction(j, Date.now()))}%"></i></div>`;
+  let btn = '';
+  if (j.state === 'done') btn = `<button class="btn" data-open="${j.id}">${ICON.open}Open</button>`;
+  if (j.state === 'waiting' || j.state === 'converting') btn = `<button class="btn ghost" data-cancel="${j.id}">${ICON.x}Cancel</button>`;
+  return `<div class="row"><span class="badge ${t}">${esc((j.ext || 'file').toUpperCase().slice(0, 4))}</span>
+    <div class="main"><div class="name" title="${esc(j.name)}">${esc(j.name)}</div>${sub}${bar}</div>
+    ${statusHtml(j)}${btn}</div>`;
+}
+window.renderJobs = (snap) => {
+  jobs = snap.jobs; batchStart = snap.batch || 1;
+  renderPanel();
+  const box = $('#list');
+  box.innerHTML = jobs.length ? jobs.map(rowHtml).join('')
+    : `<div class="empty">${ICON.file}<span>Your converted files will show up here</span></div>`;
+  const c = (s) => jobs.filter((j) => j.state === s).length;
+  const parts = jobs.length ? [`${c('done')} done`] : [];
+  if (c('converting')) parts.push(`${c('converting')} converting`);
+  if (c('waiting')) parts.push(`${c('waiting')} waiting`);
+  if (c('failed')) parts.push(`${c('failed')} failed`);
+  $('#sum').textContent = parts.join(' · ');
+};
+$('#list').addEventListener('click', (e) => {
+  const o = e.target.closest('[data-open]'), x = e.target.closest('[data-cancel]');
+  if (o) api().open_output(Number(o.dataset.open));
+  if (x) api().cancel(Number(x.dataset.cancel));
+});
+setInterval(() => {   // estimates move with time, so refresh the numbers every second
+  const now = Date.now();
+  for (const j of jobs) {
+    if (j.state !== 'converting') continue;
+    const p = document.querySelector(`[data-pct="${j.id}"]`); if (p) p.innerHTML = rowPctHtml(j, now);
+    const b = document.querySelector(`[data-bar="${j.id}"]`); if (b) b.style.width = `${Math.round(100 * fraction(j, now))}%`;
+  }
+  if (jobs.some((j) => j.state === 'converting')) renderPanel();
+}, 1000);
+
+applySettings();
+window.renderJobs({ jobs: [], batch: 1 });
+window.addEventListener('pywebviewready', async () => {
+  const s = await api().get_state();
+  if (touched) api().set_settings(state.mode, state.images, ++seq);   // a click before load wins
+  else { state = s.settings; applySettings(); }
+  window.renderJobs(s);
+});
+</script>
+</body>
+</html>
