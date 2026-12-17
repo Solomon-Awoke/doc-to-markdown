@@ -7,6 +7,9 @@ import os
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import packs  # noqa: E402
+
 IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".tif", ".tiff", ".bmp", ".webp"}
 
 
@@ -18,6 +21,9 @@ def convert_fast(src: Path, dst: Path) -> None:
 
 
 def convert_accurate(src: Path, dst: Path, images: bool) -> None:
+    if not packs.status("accurate")["installed"]:
+        raise RuntimeError("Accurate mode isn't downloaded yet")
+    packs.use_accurate_pack()
     # pyarrow must not load before onnxruntime on this PC (old crash); import it first.
     try:
         import onnxruntime  # noqa: F401
@@ -25,15 +31,18 @@ def convert_accurate(src: Path, dst: Path, images: bool) -> None:
         pass
     from docling.datamodel.base_models import InputFormat
     from docling.datamodel.pipeline_options import PdfPipelineOptions
-    from docling.document_converter import DocumentConverter, PdfFormatOption
+    from docling.document_converter import DocumentConverter, ImageFormatOption, PdfFormatOption
     from docling_core.types.doc import ImageRefMode
 
     opts = PdfPipelineOptions()
+    if packs.accurate_models():
+        opts.artifacts_path = str(packs.accurate_models())  # the downloaded models: works offline
     if images:
         opts.generate_picture_images = True
         opts.images_scale = 2.0
     converter = DocumentConverter(
-        format_options={InputFormat.PDF: PdfFormatOption(pipeline_options=opts)}
+        format_options={InputFormat.PDF: PdfFormatOption(pipeline_options=opts),
+                        InputFormat.IMAGE: ImageFormatOption(pipeline_options=opts)}
     )
     doc = converter.convert(str(src)).document
     mode = ImageRefMode.REFERENCED if images else ImageRefMode.PLACEHOLDER
@@ -41,28 +50,17 @@ def convert_accurate(src: Path, dst: Path, images: bool) -> None:
 
 
 def find_tesseract() -> str:
-    import shutil
-
-    for p in (
-        shutil.which("tesseract"),
-        r"C:\Program Files\Tesseract-OCR\tesseract.exe",
-        os.path.expandvars(r"%LOCALAPPDATA%\Programs\Tesseract-OCR\tesseract.exe"),
-    ):
-        if p and os.path.exists(p):
-            return p
-    raise RuntimeError("Tesseract isn't installed. See the README, Amharic mode.")
+    exe = packs.tesseract_exe()
+    if not exe:
+        raise RuntimeError("Amharic mode isn't downloaded yet")
+    return exe
 
 
-def find_tessdata() -> str | None:
-    """The first tessdata folder that has amh.traineddata."""
-    for d in (
-        os.environ.get("TESSDATA_PREFIX"),
-        os.path.expandvars(r"%LOCALAPPDATA%\DocToMarkdown\tessdata"),
-        r"C:\Program Files\Tesseract-OCR\tessdata",
-    ):
-        if d and os.path.exists(os.path.join(d, "amh.traineddata")):
-            return d
-    raise RuntimeError("Amharic language data (amh.traineddata) is missing. See the README, Amharic mode.")
+def find_tessdata() -> str:
+    d = packs.tessdata_dir()
+    if not d:
+        raise RuntimeError("Amharic mode isn't downloaded yet")
+    return d
 
 
 def ocr_page_markdown(tesseract: str, tessdata: str, image_path: str) -> str:

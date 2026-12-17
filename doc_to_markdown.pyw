@@ -23,12 +23,15 @@ from webview.dom import DOMEventHandler
 APP_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(APP_DIR))
 import convert_one  # noqa: E402  (shares the Tesseract lookup with the worker)
+import packs  # noqa: E402
 
 WORKER = APP_DIR / "convert_one.py"
 UI = APP_DIR / "ui" / "index.html"
+ICON = APP_DIR / "ui" / "app.ico"
+APP_ID = "SolomonAwoke.DocToMarkdown"  # groups the taskbar button under the app's own icon
 PYTHON = Path(sys.executable).with_name("python.exe")  # console python, run hidden
 NO_WINDOW = 0x08000000
-SETTINGS = Path(os.path.expandvars(r"%LOCALAPPDATA%\DocToMarkdown\settings.json"))
+SETTINGS = packs.DATA / "settings.json"
 
 SUPPORTED = {
     ".pdf", ".docx", ".pptx", ".xlsx", ".xls", ".html", ".htm", ".epub",
@@ -221,6 +224,8 @@ class Api:
         self._lock = threading.Lock()
         threading.Thread(target=self._worker_loop, daemon=True).start()
         threading.Thread(target=self._analyse_loop, daemon=True).start()
+        self._installers: dict[str, packs.Installer] = {}
+        self._pack_status = {n: packs.status(n) for n in packs.INFO}
 
     # ----- page -> python -----
     def get_state(self):
@@ -249,6 +254,52 @@ class Api:
             SETTINGS.write_text(json.dumps(self._settings), encoding="utf-8")
         except OSError:
             pass
+
+    # ----- one-time downloads -----
+    def install_pack(self, name):
+        if name not in packs.INFO or self._pack_status[name]["installed"]:
+            return
+        if name in self._installers and not self._installers[name].done and not self._installers[name].error:
+            return  # already downloading
+        inst = packs.Installer(name, PYTHON, lambda n=name: self._pack_changed(n))
+        self._installers[name] = inst
+        inst.start()
+        self._push()
+
+    def cancel_pack(self, name):
+        inst = self._installers.get(name)
+        if inst:
+            inst.cancel()
+
+    def remove_pack(self, name):
+        busy = any(j.state in ("waiting", "converting") for j in self._jobs)
+        if name in packs.INFO and self._pack_status[name]["source"] == "pack" and not busy:
+            packs.remove(name)
+            self._installers.pop(name, None)
+            self._pack_status[name] = packs.status(name)
+            self._push()
+
+    def _pack_changed(self, name):
+        inst = self._installers.get(name)
+        if inst and (inst.done or inst.error):
+            self._pack_status[name] = packs.status(name)
+            if inst.error == "cancelled":
+                self._installers.pop(name, None)
+        self._push()
+
+    def _packs_snapshot(self) -> dict:
+        out = {}
+        for name, info in packs.INFO.items():
+            st, inst = self._pack_status[name], self._installers.get(name)
+            state = "installed" if st["installed"] else "missing"
+            if inst and not inst.done and not inst.error:
+                state = "downloading"
+            elif inst and inst.error and not st["installed"]:
+                state = "error"
+            out[name] = {"state": state, "source": st["source"], "size_mb": info["size_mb"],
+                         "title": info["title"], "pct": inst.pct if inst else 0,
+                         "left": inst.left if inst else None, "error": inst.error if inst else ""}
+        return out
 
     def browse_files(self):
         paths = self._window.create_file_dialog(webview.FileDialog.OPEN, allow_multiple=True)
@@ -349,7 +400,8 @@ class Api:
         return next((j for j in self._jobs if j.id == job_id), None)
 
     def _snapshot(self) -> dict:
-        return {"jobs": [j.to_dict() for j in self._jobs], "batch": self._batch}
+        return {"jobs": [j.to_dict() for j in self._jobs], "batch": self._batch,
+                "packs": self._packs_snapshot()}
 
     def _learn_speed(self, job: Job) -> None:
         """Refine seconds-per-page from a finished file, so later estimates fit this PC."""
@@ -453,6 +505,12 @@ def windows_uses_dark_theme() -> bool:
 
 
 def main():
+    try:
+        import ctypes
+
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(APP_ID)
+    except Exception:
+        pass
     api = Api()
     window = webview.create_window(
         "Doc to Markdown", url=UI.as_uri(), js_api=api,
@@ -474,7 +532,7 @@ def main():
         doc.events.drop += DOMEventHandler(on_drop, prevent_default=True)
 
     window.events.loaded += on_loaded
-    webview.start()
+    webview.start(icon=str(ICON) if ICON.exists() else None)
 
 
 if __name__ == "__main__":

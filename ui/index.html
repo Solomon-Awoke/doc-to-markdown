@@ -56,7 +56,8 @@ svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-widt
 .modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .mode { position: relative; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-lg);
         padding: 14px 14px 13px; cursor: pointer; text-align: left; font: inherit; color: inherit;
-        transition: border-color .15s, box-shadow .15s, background .15s; }
+        transition: border-color .15s, box-shadow .15s, background .15s;
+        display: flex; flex-direction: column; justify-content: flex-start; }
 .mode:hover { border-color: var(--line-strong); background: var(--hover); }
 .mode.on { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-ring); background: var(--card); }
 .mode:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent-ring); }
@@ -232,6 +233,46 @@ svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-widt
 .sub .dot { color: var(--faint); }
 .list.hide { display: none; }
 
+/* one-time downloads */
+.pack { margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--line); font-size: 12px; }
+.pack:empty { display: none; }
+.pack .l1 { display: flex; align-items: center; gap: 5px; color: var(--accent); font-weight: 600; }
+.pack .l1 svg { width: 15px; height: 15px; }
+.pack .l2 { color: var(--muted); }
+.pack .pbar { height: 5px; border-radius: 3px; background: var(--track); overflow: hidden; margin: 2px 0 5px; }
+.pack .pbar i { display: block; height: 100%; background: var(--accent); border-radius: 3px; transition: width .6s; }
+.pack a { color: var(--accent); text-decoration: none; cursor: pointer; }
+.pack a:hover { text-decoration: underline; }
+.pack.err .l1 { color: var(--danger); }
+.mode.needs .meter { opacity: .55; }
+
+.overlay { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; align-items: center; justify-content: center; z-index: 20; padding: 24px; }
+.overlay.show { display: flex; animation: fade .15s ease; }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+.dialog { width: min(460px, 100%); background: var(--card); border: 1px solid var(--line-strong); border-radius: 16px; padding: 22px; box-shadow: 0 20px 60px rgba(0,0,0,.35); animation: rise .2s ease; }
+.dialog .dhead { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.dialog .dico { width: 42px; height: 42px; border-radius: 12px; display: flex; align-items: center; justify-content: center; flex: none; font: 600 20px "Nyala", "Ebrima", sans-serif; }
+.dialog .dico svg { width: 22px; height: 22px; }
+.dialog h3 { margin: 0; font-size: 17px; font-weight: 600; }
+.dialog p { margin: 0 0 10px; font-size: 13.5px; color: var(--muted); line-height: 1.55; }
+.dialog p b { color: var(--text); font-weight: 600; }
+.steps { display: grid; gap: 8px; margin: 14px 0 18px; }
+.steps div { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+.steps span { width: 24px; height: 24px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 12px; flex: none; }
+.dialog .dfoot { display: flex; justify-content: flex-end; gap: 8px; }
+.packrow { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+.packrow .main b { display: block; font-size: 14px; font-weight: 600; }
+.packrow .main span { font-size: 12.5px; color: var(--muted); }
+
+.toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); display: none; align-items: center; gap: 12px; z-index: 30;
+         background: var(--card); border: 1px solid var(--success); border-radius: 14px; padding: 12px 14px 12px 16px; box-shadow: 0 12px 40px rgba(0,0,0,.3); max-width: calc(100% - 40px); }
+.toast.show { display: flex; animation: rise .25s ease; }
+.toast .ok { width: 30px; height: 30px; border-radius: 50%; background: var(--success-soft); color: var(--success); display: flex; align-items: center; justify-content: center; flex: none; }
+.toast .ok svg { width: 18px; height: 18px; stroke-width: 2.4; }
+.toast div { font-size: 13.5px; } .toast div b { font-weight: 600; }
+.btn.go[disabled] { opacity: .45; cursor: default; filter: none; }
+.need { margin-top: 12px; font-size: 12.5px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+
 /* footer */
 .foot { display: flex; align-items: center; gap: 8px; }
 .foot .sum { flex: 1; font-size: 12.5px; color: var(--muted); }
@@ -264,6 +305,7 @@ svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-widt
         <p class="for">Scanned PDFs, tables and multi-column pages</p>
         <div class="meter">Speed<div class="bar"><i class="speed" style="width:35%"></i></div></div>
         <div class="meter">Accuracy<div class="bar"><i class="acc" style="width:92%"></i></div></div>
+        <div class="pack" data-pack="accurate"></div>
       </button>
       <button class="mode" data-mode="amharic" role="radio">
         <div class="top"><span class="ico amharic">አ</span>
@@ -272,6 +314,7 @@ svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-widt
         <p class="for">Ethiopic scans and photos, with English mixed in</p>
         <div class="meter">Speed<div class="bar"><i class="speed" style="width:60%"></i></div></div>
         <div class="meter">Accuracy<div class="bar"><i class="acc" style="width:80%"></i></div></div>
+        <div class="pack" data-pack="amharic"></div>
       </button>
     </div>
   </div>
@@ -290,10 +333,14 @@ svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-widt
 
   <div class="foot">
     <span class="sum" id="sum"></span>
+    <button class="btn ghost" id="manage"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v11"/><path d="M8 11l4 4 4-4"/><path d="M5 19h14"/></svg>Modes &amp; downloads</button>
     <button class="btn ghost" id="clear"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12"/><path d="M9 7V4h6v3"/></svg>Clear list</button>
     <button class="btn" id="openFolder"><svg class="i" viewBox="0 0 24 24"><path d="M5 4h4l3 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2"/></svg>Open output folder</button>
   </div>
 </div>
+
+<div class="overlay" id="overlay"><div class="dialog" id="dialog" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" role="status"></div>
 
 <script>
 const $ = (s) => document.querySelector(s);
@@ -329,7 +376,12 @@ function applySettings() {
 let touched = false, seq = 0;   // seq: Python runs calls on threads, so an older save must not win
 function saveSettings() { touched = true; applySettings(); api() && api().set_settings(state.mode, state.images, ++seq); }
 
-document.querySelectorAll('.mode').forEach((b) => b.addEventListener('click', () => { state.mode = b.dataset.mode; saveSettings(); }));
+document.querySelectorAll('.mode').forEach((b) => b.addEventListener('click', (e) => {
+  const m = b.dataset.mode, pk = packs[m];
+  if (e.target.closest('[data-cancel-pack]')) { api() && api().cancel_pack(m); return; }
+  if (pk && (pk.state === 'missing' || pk.state === 'error')) { askDownload(m, () => { state.mode = m; saveSettings(); }); return; }
+  state.mode = m; saveSettings();
+}));
 function toggleImages() { if (state.mode !== 'accurate') return; state.images = !state.images; saveSettings(); }
 $('#images').addEventListener('click', toggleImages);
 $('#images').addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggleImages(); } });
@@ -460,6 +512,77 @@ function rowHtml(j) {
     <div class="main"><div class="name" title="${esc(j.name)}">${esc(j.name)}</div>${sub}${bar}</div>
     ${statusHtml(j)}${btn}</div>`;
 }
+/* ---------- one-time downloads ---------- */
+let packs = {};
+const fmtMB = (mb) => mb >= 1000 ? `${(mb / 1000).toFixed(1)} GB` : `${mb} MB`;
+const PACK_ICON = { accurate: MODE_ICON_ACC(), amharic: 'አ' };
+function MODE_ICON_ACC() { return '<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>'; }
+function leftText(s) { if (s == null) return 'working out time left'; return s < 60 ? 'less than a minute left' : `about ${Math.round(s / 60)} min left`; }
+function renderPacks(p) {
+  const before = packs; packs = p;
+  for (const [m, pk] of Object.entries(p)) {
+    const slot = document.querySelector(`[data-pack="${m}"]`), card = slot && slot.closest('.mode');
+    if (!slot) continue;
+    card.classList.toggle('needs', pk.state !== 'installed');
+    slot.className = `pack${pk.state === 'error' ? ' err' : ''}`;
+    if (pk.state === 'installed') slot.innerHTML = '';
+    else if (pk.state === 'downloading') slot.innerHTML = `<div class="pbar"><i style="width:${Math.round(100 * pk.pct)}%"></i></div>
+      <div class="l1">Downloading… ${Math.round(100 * pk.pct)}%</div><div class="l2">${leftText(pk.left)} · only this once · <a data-cancel-pack>Cancel</a></div>`;
+    else if (pk.state === 'error') slot.innerHTML = `<div class="l1">${DL_ICON}Download didn't finish</div><div class="l2">${esc(pk.error)} <a>Try again</a></div>`;
+    else slot.innerHTML = `<div class="l1">${DL_ICON}One-time download · ${fmtMB(pk.size_mb)}</div><div class="l2">Then works offline, always</div>`;
+    const was = before[m];
+    if (was && was.state === 'downloading' && pk.state === 'installed') showToast(m, pk);
+  }
+  if ($('#overlay').dataset.view === 'manage') renderManage();
+}
+function openDialog(html, view) { const o = $('#overlay'); $('#dialog').innerHTML = html; o.dataset.view = view || ''; o.classList.add('show'); }
+function closeDialog() { const o = $('#overlay'); o.classList.remove('show'); o.dataset.view = ''; }
+$('#overlay').addEventListener('click', (e) => { if (e.target.id === 'overlay' || e.target.closest('[data-close]')) closeDialog(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDialog(); });
+function askDownload(m, then) {
+  const pk = packs[m]; if (!pk) return;
+  const name = pk.title.replace(' mode', '');
+  openDialog(`<div class="dhead"><span class="dico ${m === 'amharic' ? 'ico amharic' : 'ico accurate'}" style="${m === 'amharic' ? 'background:rgba(31,138,91,.12);color:var(--amharic)' : 'background:var(--accent-soft);color:var(--accent)'}">${PACK_ICON[m]}</span>
+      <h3>Download ${esc(pk.title)}?</h3></div>
+    <p>This is a <b>one-time download</b> (${fmtMB(pk.size_mb)}). After that, ${esc(name)} mode is installed on your PC and <b>works offline every time</b>, with nothing more to download.</p>
+    <div class="steps"><div><span>1</span>Download once (needs internet this one time)</div><div><span>2</span>Use it offline, as often as you like</div></div>
+    <div class="dfoot"><button class="btn big" data-close>Not now</button>
+      <button class="btn go" id="dlOnce">${DL_ICON}Download once</button></div>`);
+  $('#dlOnce').addEventListener('click', () => { closeDialog(); api() && api().install_pack(m); if (then) then(); });
+}
+function renderManage() {
+  const rows = [['fast', { title: 'Fast mode', state: 'installed', source: 'app' }], ...Object.entries(packs)].map(([m, pk]) => {
+    let line, btn = '';
+    if (m === 'fast') line = 'Included with the app · works offline';
+    else if (pk.state === 'installed' && pk.source === 'system') line = 'Installed on this PC already · works offline';
+    else if (pk.state === 'installed') { line = `Installed · ${fmtMB(pk.size_mb)} · works offline`; btn = `<button class="btn big" data-remove-pack="${m}">Remove</button>`; }
+    else if (pk.state === 'downloading') { line = `Downloading… ${Math.round(100 * pk.pct)}% · only this once`; btn = `<button class="btn big" data-cancel-dl="${m}">Cancel</button>`; }
+    else { line = `Not downloaded · one-time ${fmtMB(pk.size_mb)}, then works offline`; btn = `<button class="btn big" data-get-pack="${m}">${DL_ICON}Download</button>`; }
+    return `<div class="packrow"><div class="main" style="flex:1"><b>${esc(pk.title)}</b><span>${esc(line)}</span></div>${btn}</div>`;
+  }).join('');
+  openDialog(`<div class="dhead"><h3>Modes &amp; downloads</h3></div>
+    <p>Downloaded modes stay on your PC and work offline. Remove one to free up space; you can download it again any time.</p>
+    ${rows}<div class="dfoot" style="margin-top:14px"><button class="btn big" data-close>Close</button></div>`, 'manage');
+}
+$('#dialog').addEventListener('click', (e) => {
+  const a = api(); if (!a) return;
+  const r = e.target.closest('[data-remove-pack]'), g = e.target.closest('[data-get-pack]'), c = e.target.closest('[data-cancel-dl]');
+  if (r) a.remove_pack(r.dataset.removePack);
+  if (g) a.install_pack(g.dataset.getPack);
+  if (c) a.cancel_pack(c.dataset.cancelDl);
+});
+$('#manage').addEventListener('click', renderManage);
+let toastTimer;
+function showToast(m, pk) {
+  const t = $('#toast');
+  t.innerHTML = `<span class="ok"><svg class="i" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg></span>
+    <div><b>${esc(pk.title)} is ready.</b> It's installed for good and works offline from now on.</div>
+    <button class="x" aria-label="Close">${ICON.x}</button>`;
+  t.classList.add('show');
+  t.querySelector('.x').addEventListener('click', () => t.classList.remove('show'));
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 8000);
+}
+
 /* ---------- ready to convert ---------- */
 const IMG = ['png', 'jpg', 'jpeg', 'tif', 'tiff', 'bmp', 'webp'];
 const MODE_OF = { Fast: 'fast', Accurate: 'accurate', Amharic: 'amharic' };
@@ -506,7 +629,17 @@ function tipFor(j) {
                                        mini: 'Not Amharic, Accurate reads it better' };
   return { b, title: `This ${kind} looks scanned`, text: 'Fast mode would find almost no text. Accurate reads it.', mini: 'Looks scanned, Accurate reads it' };
 }
-const useBtn = (t, id) => `<button class="use ${t.b}" data-use="${MODE_OF[t.b]}" data-id="${id}">${t.b === 'Amharic' ? '' : MODE_ICON[t.b]}Use ${t.b}</button>`;
+const DL_ICON = '<svg class="i" viewBox="0 0 24 24"><path d="M12 4v11"/><path d="M8 11l4 4 4-4"/><path d="M5 19h14"/></svg>';
+function useBtn(t, id) {
+  const pk = packs[MODE_OF[t.b]];
+  if (pk && pk.state === 'downloading') return `<button class="use ${t.b}" disabled style="opacity:.8;cursor:default">Downloading… ${Math.round(100 * pk.pct)}%</button>`;
+  if (pk && pk.state !== 'installed') return `<button class="use ${t.b}" data-use="${MODE_OF[t.b]}" data-id="${id}" data-dl="1">${DL_ICON}Download &amp; use ${t.b}</button>`;
+  return `<button class="use ${t.b}" data-use="${MODE_OF[t.b]}" data-id="${id}">${t.b === 'Amharic' ? '' : MODE_ICON[t.b]}Use ${t.b}</button>`;
+}
+function tipText(t) {   // the tip's second line, or the one-time note when its mode isn't downloaded yet
+  const pk = packs[MODE_OF[t.b]];
+  return pk && pk.state !== 'installed' ? `One-time download (${fmtMB(pk.size_mb)}), then it works offline` : t.text;
+}
 function routeNote(j) {   // why a file ignores the mode cards
   const pdf = j.ext === 'pdf', img = IMG.includes(j.ext);
   if (!pdf && !img && state.mode !== 'fast') return `${KIND_NAME[j.ext] || j.ext.toUpperCase()} always uses Fast`;
@@ -521,6 +654,13 @@ function renderReady(ready) {
   const total = ready.reduce((a, j) => a + j.estimate, 0);
   const pages = ready.reduce((a, j) => a + (j.total_pages || 1), 0);
   const playIcon = '<svg class="i" viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg>';
+  const missing = [...new Set(ready.map((j) => MODE_OF[j.engine]).filter((m) => packs[m] && packs[m].state !== 'installed'))];
+  const blocked = missing.length > 0;
+  const needHtml = missing.map((m) => {
+    const pk = packs[m];
+    if (pk.state === 'downloading') return `<div class="need">${DL_ICON}Downloading ${esc(pk.title)}… ${Math.round(100 * pk.pct)}%. Convert starts working when it's done (one time only).</div>`;
+    return `<div class="need">${DL_ICON}${esc(pk.title)} isn't downloaded yet. <a href="#" data-get="${m}" style="color:var(--accent)">Download it once (${fmtMB(pk.size_mb)})</a>, then it works offline.</div>`;
+  }).join('');
   const plusIcon = '<svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>';
   if (ready.length === 1) {
     const j = ready[0], t = TYPE[j.ext] || 't-other', tip = tipFor(j);
@@ -540,10 +680,11 @@ function renderReady(ready) {
           ${note ? `<div class="kicker" style="margin-top:6px">${esc(note)}</div>` : ''}</div>
         <button class="x" data-remove="${j.id}" title="Remove">${ICON.x}</button></div>
       ${tip ? `<div class="tip ${tip.b}"><span class="round">${MODE_ICON[tip.b]}</span>
-        <div class="words"><b>${esc(tip.title)}</b><span>${esc(tip.text)}</span></div>
+        <div class="words"><b>${esc(tip.title)}</b><span>${esc(tipText(tip))}</span></div>
         ${useBtn(tip, 0)}<button class="x" data-dismiss="${j.id}" title="Keep ${j.engine}">${ICON.x}</button></div>` : ''}
       <div class="ready-actions"><button class="btn big" data-add>${plusIcon}Add more files</button><span class="spacer"></span>
-        <button class="btn go" data-convert>${playIcon}Convert <small>· about ${estShort(total)}</small></button></div>`;
+        <button class="btn go" data-convert ${blocked ? 'disabled' : ''}>${playIcon}Convert <small>· about ${estShort(total)}</small></button></div>
+      ${needHtml}`;
     return;
   }
   const size = ready.reduce((a, j) => a + j.size, 0);
@@ -568,7 +709,8 @@ function renderReady(ready) {
     <div class="rrows">${rows}</div>
     <div class="rfoot"><span class="hint"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></svg>Change the mode above to update these files</span>
       <button class="btn big" data-clear-ready>Clear</button>
-      <button class="btn go" data-convert>${playIcon}Convert ${ready.length} files <small>· ${pages} pages · about ${estShort(total)}</small></button></div>`;
+      <button class="btn go" data-convert ${blocked ? 'disabled' : ''}>${playIcon}Convert ${ready.length} files <small>· ${pages} pages · about ${estShort(total)}</small></button></div>
+    ${needHtml ? `<div style="padding:0 16px 12px">${needHtml}</div>` : ''}`;
 }
 $('#ready').addEventListener('click', (e) => {
   const a = api(); if (!a) return;
@@ -578,8 +720,10 @@ $('#ready').addEventListener('click', (e) => {
   else if (el('[data-clear-ready]')) a.clear_ready();
   else if (el('[data-remove]')) a.remove(Number(el('[data-remove]').dataset.remove));
   else if (el('[data-dismiss]')) a.dismiss_tip(Number(el('[data-dismiss]').dataset.dismiss));
+  else if (el('[data-get]')) { e.preventDefault(); const m = el('[data-get]').dataset.get; askDownload(m); }
   else if (el('[data-use]')) {
     const u = el('[data-use]'), id = Number(u.dataset.id);
+    if (u.dataset.dl) a.install_pack(u.dataset.use);   // the tip already says one-time and the size
     if (id) a.set_job_mode(id, u.dataset.use);          // one row in the list
     else { state.mode = u.dataset.use; saveSettings(); } // the only file: switch the mode card
   }
@@ -587,6 +731,7 @@ $('#ready').addEventListener('click', (e) => {
 
 window.renderJobs = (snap) => {
   jobs = snap.jobs; batchStart = snap.batch || 0;
+  if (snap.packs) renderPacks(snap.packs);
   const ready = jobs.filter((j) => j.state === 'ready');
   const run = jobs.filter((j) => j.state !== 'ready');
   $('#drop').classList.toggle('compact', jobs.length > 0);

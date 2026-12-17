@@ -33,37 +33,41 @@ Not supported: old `.doc` / `.ppt` and `.rtf`. Save those as the newer formats f
 
 ## Install
 
+**Download the installer** from the [Releases page](https://github.com/Solomon-Awoke/doc-to-markdown/releases/latest) and run `DocToMarkdown-Setup-1.0.0.exe`. No Python needed, and no admin rights: it installs for your user, adds *Doc to Markdown* to the Start menu (and the desktop if you like), and can be removed from **Settings → Apps**.
+
+Windows may show "Windows protected your PC" because the installer isn't code-signed. Click **More info → Run anyway**.
+
+### One-time downloads
+
+The installer includes Fast mode (about 66 MB to download). The other two modes are downloaded **once**, the first time you pick them, and then work offline for good:
+
+| Mode | One-time download | What it brings |
+|---|---|---|
+| Amharic | 180 MB on disk (67 MB download) | Tesseract OCR with Amharic and English data, from this repo's release |
+| Accurate | 2.3 GB on disk (about 1.6 GB download, roughly 5 minutes) | Docling and its AI engine (PyTorch) from PyPI, and its models from Hugging Face |
+
+Downloaded modes live in `%LOCALAPPDATA%\DocToMarkdown\packs`. **Modes & downloads** at the bottom of the window shows them and can remove one to free space. Uninstalling asks whether to remove them too.
+
+## Run from source
+
 Needs Windows 10 or 11 and [Python 3.10+](https://www.python.org/downloads/). The window uses Microsoft Edge WebView2, which Windows 11 already has.
 
 ```powershell
 git clone https://github.com/Solomon-Awoke/doc-to-markdown.git
 cd doc-to-markdown
 pip install -r requirements.txt
-```
-
-Docling downloads its models (about 1 to 2 GB) the first time you use Accurate mode.
-
-### Amharic mode (optional)
-
-Install Tesseract and download the Amharic language data (about 8 MB) from the official `tessdata_best` repository:
-
-```powershell
-winget install --id UB-Mannheim.TesseractOCR -e
-$td = "$env:LOCALAPPDATA\DocToMarkdown\tessdata"
-New-Item -ItemType Directory -Force $td | Out-Null
-Copy-Item -Recurse "C:\Program Files\Tesseract-OCR\tessdata\*" $td
-Invoke-WebRequest https://github.com/tesseract-ocr/tessdata_best/raw/main/amh.traineddata -OutFile "$td\amh.traineddata"
-```
-
-The app looks for `amh.traineddata` in `TESSDATA_PREFIX`, then `%LOCALAPPDATA%\DocToMarkdown\tessdata`, then Tesseract's own `tessdata` folder. The `configs` folder must sit next to it, which the copy above takes care of.
-
-## Run
-
-```powershell
 pythonw doc_to_markdown.pyw
 ```
 
-Or double-click `doc_to_markdown.pyw`. To make a desktop shortcut, point it at `pythonw.exe` with the full path to `doc_to_markdown.pyw` as the argument.
+If Docling (`pip install docling`) or Tesseract with Amharic data is already on your PC, the app uses them and offers no download. Otherwise it downloads the modes as above.
+
+### Build the installer
+
+```powershell
+python build\build_app.py                        # dist\DocToMarkdown: the app with its own Python
+& "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe" build\DocToMarkdown.iss   # dist\DocToMarkdown-Setup-1.0.0.exe
+python build\make_amharic_pack.py                 # dist\packs\amharic-pack.zip, for the packs-v1 release
+```
 
 ## Troubleshooting
 
@@ -77,6 +81,7 @@ pip install -U pyarrow
 ## How it works
 
 - `doc_to_markdown.pyw`: starts the window with pywebview, queues files and runs them one by one. It counts pages, estimates time and learns your PC's speed (saved in `%LOCALAPPDATA%\DocToMarkdown\settings.json`).
+- `packs.py`: the one-time downloads: where each mode lives, whether it's installed, and downloading, installing and removing it.
 - `ui/index.html`: the whole interface (HTML, CSS and JavaScript, no internet needed). It follows Windows' light or dark theme.
 - `convert_one.py`: converts a single file. Each file runs in its own process, so Cancel can stop it and a crash in a converter can't close the window. You can also use it from the command line:
 
